@@ -187,6 +187,8 @@ const PathfinderPage = () => {
   // Waypoints whose video already auto-started — arrival messages keep coming
   // while standing in range, and the video must not restart on each one.
   const autoPlayedIdRef = useRef<string | null>(null);
+  // Retire async starts and callbacks before releasing any session resources.
+  const sessionGenerationRef = useRef(0);
 
   const showToast = (text: string) => {
     setToast(text);
@@ -248,10 +250,12 @@ const PathfinderPage = () => {
     if (mediaOverlay?.kind !== 'video') return;
     const v = videoRef.current;
     if (!v) return;
+    let disposed = false;
     v.currentTime = 0;
     v.play()
-      .then(() => setVideoNeedsTap(false))
-      .catch(() => setVideoNeedsTap(true));
+      .then(() => { if (!disposed) setVideoNeedsTap(false); })
+      .catch(() => { if (!disposed) setVideoNeedsTap(true); });
+    return () => { disposed = true; v.pause(); };
   }, [mediaOverlay]);
 
   // Anchor the video in AR space, immune to GPS: its ROTATION is fixed in world
@@ -267,13 +271,21 @@ const PathfinderPage = () => {
     if (!scene || !cameraEl) return;
 
     let rafId: number | null = null;
+    let disposed = false;
+    let ownedEntity: AREntity | null = null;
+    let metadataHandler: (() => void) | null = null;
+    const video = videoRef.current;
+    const orientEntity = () => { if (!disposed) ownedEntity?.object3D?.lookAt(camPosition!); };
+    let camPosition: ARVector3 | null = null;
 
     const spawn = () => {
+      if (disposed) return;
       const THREE = (window as ARWindow).THREE;
       const camObj = cameraEl.object3D;
       if (!THREE || !camObj) return;
 
       const camPos = new THREE.Vector3();
+      camPosition = camPos;
       camObj.getWorldPosition(camPos);
       const quat = new THREE.Quaternion();
       camObj.getWorldQuaternion(quat);
@@ -287,6 +299,7 @@ const PathfinderPage = () => {
       const pos = camPos.clone().add(offset);
 
       const entity = document.createElement('a-video') as AREntity;
+      ownedEntity = entity;
       // Unique per waypoint: A-Frame caches video textures by selector string,
       // so reusing one id would replay the PREVIOUS video's frozen texture.
       entity.setAttribute('src', `#ar-video-src-${mediaOverlay.waypoint.id}`);
@@ -314,16 +327,16 @@ const PathfinderPage = () => {
         sizeToVideo();
       } else {
         sizeToVideo(); // provisional 16:9 until the metadata arrives
-        videoRef.current?.addEventListener('loadedmetadata', sizeToVideo, { once: true });
+        metadataHandler = sizeToVideo;
+        video?.addEventListener('loadedmetadata', sizeToVideo, { once: true });
       }
       entity.setAttribute('position', `${pos.x} ${pos.y} ${pos.z}`);
-      entity.addEventListener('loaded', () => {
-        entity.object3D?.lookAt(camPos); // orientation set once, then frozen
-      });
+      entity.addEventListener('loaded', orientEntity, { once: true });
       scene.appendChild(entity);
       arVideoEntityRef.current = entity;
 
       const follow = () => {
+        if (disposed) return;
         const obj = entity.object3D;
         if (obj) {
           camObj.getWorldPosition(camPos);
@@ -338,9 +351,13 @@ const PathfinderPage = () => {
     else scene.addEventListener('loaded', spawn, { once: true });
 
     return () => {
+      disposed = true;
+      scene.removeEventListener('loaded', spawn);
+      if (metadataHandler) video?.removeEventListener('loadedmetadata', metadataHandler);
+      ownedEntity?.removeEventListener('loaded', orientEntity);
       if (rafId != null) cancelAnimationFrame(rafId);
-      arVideoEntityRef.current?.remove();
-      arVideoEntityRef.current = null;
+      ownedEntity?.remove();
+      if (arVideoEntityRef.current === ownedEntity) arVideoEntityRef.current = null;
     };
   }, [mediaOverlay, arReady]);
 
@@ -372,6 +389,8 @@ const PathfinderPage = () => {
     if (!scene || !cameraEl || !hitTarget) return;
 
     let entity: AREntity | null = null;
+    let disposed = false;
+    let modelLoaded: (() => void) | null = null;
     // Authors export these at wildly different native scales (some in meters,
     // some effectively in centimeters or arbitrary units) — a fixed scale factor
     // either leaves tiny models invisible or blows huge ones up past the camera.
@@ -390,6 +409,7 @@ const PathfinderPage = () => {
     const GROUND_DROP = 1.4;
 
     const spawn = () => {
+      if (disposed) return;
       const THREE = (window as ARWindow).THREE;
       const camObj = cameraEl.object3D;
       if (!THREE || !camObj) return;
@@ -418,7 +438,8 @@ const PathfinderPage = () => {
       const el = document.createElement('a-entity') as AREntity;
       el.setAttribute('gltf-model', `url(${mediaOverlay.waypoint.model3d})`);
       el.setAttribute('position', `${pos.x} ${groundY} ${pos.z}`);
-      el.addEventListener('model-loaded', () => {
+      modelLoaded = () => {
+        if (disposed) return;
         const obj = el.object3D;
         if (obj) {
           // Yaw-only face-the-camera: camPos sits at eye height, well above the
@@ -436,7 +457,8 @@ const PathfinderPage = () => {
           const s = baseScale * zoomFactor;
           obj.scale.set(s, s, s);
         }
-      });
+      };
+      el.addEventListener('model-loaded', modelLoaded, { once: true });
       scene.appendChild(el);
       entity = el;
       arModelEntityRef.current = el;
@@ -500,6 +522,9 @@ const PathfinderPage = () => {
     hitTarget.addEventListener('touchend', onTouchEnd);
 
     return () => {
+      disposed = true;
+      scene.removeEventListener('loaded', spawn);
+      if (modelLoaded) entity?.removeEventListener('model-loaded', modelLoaded);
       hitTarget.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
@@ -541,14 +566,18 @@ const PathfinderPage = () => {
     }
   };
 
-  const connectWebSocket = async (visitingPlaceId: string) => {
+  const connectWebSocket = async (visitingPlaceId: string, generation: number) => {
+    const current = () => sessionGenerationRef.current === generation;
     await startProgress({ visiting_place_id: visitingPlaceId }).unwrap();
+    if (!current()) return;
     const { ticket } = await getTicket().unwrap();
+    if (!current()) return;
 
     const ws = new WebSocket(`${WS_URL}/ws/pathfinder?ticket=${ticket}&visiting_place_id=${visitingPlaceId}`);
     wsRef.current = ws;
 
     ws.onmessage = (event) => {
+      if (!current() || wsRef.current !== ws) return;
       try {
         const msg = JSON.parse(event.data) as ProgressMessage | VisitResultMessage;
         if (msg.type === 'progress') {
@@ -569,9 +598,10 @@ const PathfinderPage = () => {
     };
 
     ws.onopen = () => {
+      if (!current() || wsRef.current !== ws || watchIdRef.current != null) return;
       watchIdRef.current = navigator.geolocation.watchPosition(
         (pos) => {
-          if (ws.readyState === WebSocket.OPEN) {
+          if (current() && wsRef.current === ws && ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ type: 'location', lat: pos.coords.latitude, long: pos.coords.longitude, accuracy: pos.coords.accuracy }));
           }
         },
@@ -585,6 +615,8 @@ const PathfinderPage = () => {
   };
 
   const start = async (placeId: string) => {
+    const generation = ++sessionGenerationRef.current;
+    const current = () => sessionGenerationRef.current === generation;
     setGateError(null);
     setSelectedPlaceId(placeId);
 
@@ -592,12 +624,14 @@ const PathfinderPage = () => {
       const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
       if (typeof DOE?.requestPermission === 'function') {
         const result = await DOE.requestPermission();
+        if (!current()) return;
         if (result !== 'granted') {
           setGateError("Compass permission was denied — the guide arrow needs it to know which way you're facing.");
           return;
         }
       }
     } catch (e) {
+      if (!current()) return;
       setGateError(`Could not request compass permission: ${e instanceof Error ? e.message : 'unknown error'}`);
       return;
     }
@@ -608,9 +642,10 @@ const PathfinderPage = () => {
     }
 
     setPhase('loading');
-    orientationHandlerRef.current = onOrientation;
-    window.addEventListener('deviceorientationabsolute', onOrientation, true);
-    window.addEventListener('deviceorientation', onOrientation, true);
+    const orientation = (event: DeviceOrientationEvent) => { if (current()) onOrientation(event); };
+    orientationHandlerRef.current = orientation;
+    window.addEventListener('deviceorientationabsolute', orientation, true);
+    window.addEventListener('deviceorientation', orientation, true);
 
     if (!window.isSecureContext) {
       // getUserMedia only exists on secure origins — over plain http on a LAN IP the
@@ -621,16 +656,22 @@ const PathfinderPage = () => {
         // We load the correct versions (A-Frame 1.6.0, AR.js 3.4.7) from local /vendor/
         // to completely bypass adblocker restrictions and prevent silent failures.
         await loadScript('/vendor/aframe.min.js');
+        if (!current()) return;
         await loadScript('/vendor/ar-threex-location-only.js');
+        if (!current()) return;
         await loadScript('/vendor/aframe-ar.js');
+        if (!current()) return;
         setArReady(true);
       } catch (e) {
+        if (!current()) return;
         console.error('AR.js failed to load:', e);
         setArError('AR camera overlay failed to load — HUD compass still active.');
       }
     }
 
-    connectWebSocket(placeId).catch((e) => {
+    if (!current()) return;
+    connectWebSocket(placeId, generation).catch((e) => {
+      if (!current()) return;
       setGateError(e instanceof Error ? e.message : 'Failed to start navigation.');
       setPhase('gate');
     });
@@ -654,12 +695,15 @@ const PathfinderPage = () => {
         stream?.getTracks().forEach((t) => t.stop());
       });
       root.remove();
-      document.getElementById('arjs-video')?.remove();
+      const webcam = document.getElementById('arjs-video') as HTMLVideoElement | null;
+      (webcam?.srcObject as MediaStream | null)?.getTracks().forEach((track) => track.stop());
+      webcam?.remove();
       document.documentElement.classList.remove('a-fullscreen');
     };
   }, [arReady]);
 
   const stopNavigation = () => {
+    sessionGenerationRef.current += 1;
     wsRef.current?.close();
     wsRef.current = null;
     if (watchIdRef.current != null) {
@@ -777,6 +821,8 @@ const PathfinderPage = () => {
   };
 
   const startDemo = async (waypoints: NextWaypoint[], placeName: string) => {
+    const generation = ++sessionGenerationRef.current;
+    const current = () => sessionGenerationRef.current === generation;
     setDemoPickerOpen(false);
     setDemoWaypoints(waypoints);
     setDemoPlaceName(placeName);
@@ -789,6 +835,7 @@ const PathfinderPage = () => {
       const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
       if (typeof DOE?.requestPermission === 'function') {
         const result = await DOE.requestPermission();
+        if (!current()) return;
         if (result !== 'granted') {
           setGateError("Compass permission was denied.");
           setIsDemoMode(false);
@@ -797,10 +844,12 @@ const PathfinderPage = () => {
       }
     } catch { /* non-iOS */ }
 
+    if (!current()) return;
     setPhase('loading');
-    orientationHandlerRef.current = onOrientation;
-    window.addEventListener('deviceorientationabsolute', onOrientation, true);
-    window.addEventListener('deviceorientation', onOrientation, true);
+    const orientation = (event: DeviceOrientationEvent) => { if (current()) onOrientation(event); };
+    orientationHandlerRef.current = orientation;
+    window.addEventListener('deviceorientationabsolute', orientation, true);
+    window.addEventListener('deviceorientation', orientation, true);
 
     // Load AR camera — same as real mode
     if (!window.isSecureContext) {
@@ -808,15 +857,20 @@ const PathfinderPage = () => {
     } else {
       try {
         await loadScript('/vendor/aframe.min.js');
+        if (!current()) return;
         await loadScript('/vendor/ar-threex-location-only.js');
+        if (!current()) return;
         await loadScript('/vendor/aframe-ar.js');
+        if (!current()) return;
         setArReady(true);
       } catch (e) {
+        if (!current()) return;
         console.error('AR.js failed to load:', e);
         setArError('AR camera failed to load — HUD compass still active.');
       }
     }
 
+    if (!current()) return;
     setPhase('active');
     navigate('/explore?ar=1', { replace: true });
     setProgressMsg({ type: 'progress', nextWaypoint: waypoints[0], distanceMeters: 120, bearingDegrees: 45, arrived: false, allVisited: false });

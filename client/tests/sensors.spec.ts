@@ -175,3 +175,88 @@ test('sensor GPS denied unavailable timeout inject and recover without invented 
   await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
   await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
 });
+
+test('sensor lifecycle delayed socket open while loading cannot revive an unmounted page', async ({ page }) => {
+  const api = await installSensors(page, { delayOpen: true });
+  await page.goto('/explore');
+  await page.waitForLoadState('networkidle');
+  await page.clock.runFor(100);
+  await page.getByRole('button', { name: /Synthetic Site/ }).click({ force: true });
+  await expect.poll(() => api.sockets.length).toBe(1);
+  await expect(page.getByText('Getting your position...')).toBeVisible();
+  expect(await page.evaluate(() => window.sensorProbe.snapshot().watches)).toBe(0);
+  await page.getByRole('button', { name: 'Home', exact: true }).click({ force: true });
+  await expect(page).toHaveURL('/dashboard');
+  await page.evaluate(() => window.sensorProbe.open());
+  await page.clock.runFor(100);
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+  await expect(page).toHaveURL('/dashboard');
+});
+
+test('sensor lifecycle pending vendor completion cannot mount scene after unmount', async ({ page }) => {
+  const api = await installSensors(page);
+  const requested = deferred();
+  const gate = deferred();
+  await page.context().route('**/vendor/aframe.min.js', async (route) => {
+    requested.release(); await gate.promise;
+    await route.fulfill({ contentType: 'application/javascript', body: '/* delayed vendor boundary */' });
+  });
+  try {
+    await page.goto('/explore');
+    await page.waitForLoadState('networkidle');
+    await page.clock.runFor(100);
+    await page.getByRole('button', { name: /Synthetic Site/ }).click({ force: true });
+    await requested.promise;
+    await page.getByRole('button', { name: 'Home', exact: true }).click({ force: true });
+    await expect(page).toHaveURL('/dashboard');
+    gate.release();
+    await page.waitForLoadState('networkidle');
+    await page.clock.runFor(100);
+    await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+    await expect(page.locator('a-scene')).toHaveCount(0);
+    expect(api.sockets).toHaveLength(0);
+  } finally { gate.release(); }
+});
+
+test('sensor lifecycle side quest interval and live toast timer are released on exit', async ({ page }) => {
+  const api = await installSensors(page);
+  await start(page);
+  const story = progress(5, true, true);
+  story.nextWaypoint.type = 'side_quest';
+  api.send(story);
+  await expect(page.locator('a-video')).toHaveCount(1);
+  await page.locator('video[id^="ar-video-src"]').dispatchEvent('ended');
+  await page.getByRole('button', { name: 'Accept side quest', exact: true }).click({ force: true });
+  await expect(page.getByText(/Side quest in progress/)).toBeVisible();
+  api.send({ type: 'visit_result', confirmed: true });
+  await expect(page.getByText('Checkpoint reached!', { exact: true })).toBeVisible();
+  const live = await page.evaluate(() => window.sensorProbe.snapshot());
+  expect(live.intervals).toBe(1);
+  expect(live.timers).toBe(1);
+  await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
+  await page.clock.runFor(400_000);
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+  expect(api.frames).toEqual([]);
+});
+
+test('sensor media rejection retains tap fallback and pending model load is disposed', async ({ page }) => {
+  const api = await installSensors(page, { playReject: true, sceneLoaded: false });
+  await start(page);
+  api.send(progress(5, true, true));
+  await expect(page.getByRole('button', { name: 'Play video', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Play video', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Play video', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+  await page.getByRole('button', { name: /Synthetic Site/ }).click({ force: true });
+  await expect(page.getByRole('button', { name: 'End navigation' })).toBeVisible();
+  api.send(progress(5, true, false, true));
+  await expect(page.locator('.touch-none')).toHaveCount(1);
+  // Fullscreen model3d gesture layer sits at z-40 over the z-20 header; trigger route unmount directly.
+  await page.evaluate(() => { history.pushState(null, '', '/settings'); dispatchEvent(new PopStateEvent('popstate')); });
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await page.evaluate(() => window.sensorProbe.loadScenes());
+  await page.clock.runFor(100);
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+  expect(await page.evaluate(() => window.sensorProbe.liveEntities())).toBe(0);
+});
