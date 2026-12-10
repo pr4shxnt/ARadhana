@@ -111,7 +111,13 @@ Plans:
 2. Filtering and frame scheduling demonstrate a measured jitter/response tradeoff without sensor-frequency React rerenders.
 3. Repeated waypoint/media transitions release previous resources and avoid accumulating frame loops.
 4. A representative visual-tracking prototype has documented stability/capability results and a working unsupported-device fallback.
-**Plans:** TBD — create with `$gsd-plan-phase 5`.
+**Plans:** 0/4 plans ready (planned in 4 sequential waves; executes after Phase 4).
+
+Plans:
+- [ ] 05-01-PLAN.md — Tilt/rotation-compensated compass math, source arbitration and time-aware smoothing traces
+- [ ] 05-02-PLAN.md — Ref-driven HUD, A-Frame camera/video components and zero-rerender Playwright proof
+- [ ] 05-03-PLAN.md — Waypoint media preparation, Three.js/video GPU disposal and unoccluded exit controls
+- [ ] 05-04-PLAN.md — Vendored bundle audit, representative visual-anchor prototype and fallback verification
 **Planning notes:** Evaluate the existing 0.8 camera setting against lower/time-aware smoothing; prototype visual tracking before committing to an SDK or universal browser promise.
 
 ### Phase 6: Integrated tour and device validation
@@ -137,7 +143,7 @@ Plans:
 | 2. PostgreSQL relational foundation | 5/6 | In Progress | — |
 | 3. Application migration and consistent rewards | 0/6 | Planned | — |
 | 4. Shared GPS pipeline and stable arrival | 0/4 | Planned | — |
-| 5. Compass and AR stability | 0/TBD | Not started | — |
+| 5. Compass and AR stability | 0/4 | Planned | — |
 | 6. Integrated tour and device validation | 0/TBD | Not started | — |
 
 ## Deferred Decisions
