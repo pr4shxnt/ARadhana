@@ -1,0 +1,10 @@
+{
+  "command": "npm --prefix server run --silent test:postgres -- --testNamePattern ledger journey --reporter=tap",
+  "exitCode": 1,
+  "output": "TAP version 13\n1..1\nnot ok 1 - tests/ledger.test.ts # time=2510.08ms {\n    1..3\n    not ok 1 - ledger journey preserves current steps and permanent visits and ordered attempt snapshots # time=2507.12ms\n        ---\n        error:\n            name: \"AssertionError\"\n            message: \"expected null to be 'progresses' // Object.is equality\"\n        at: \"/home/niqqa/Documents/Codex/2026-12-10/doe/ARadhana/server/postgres/tests/ledger.test.ts:8:96\"\n        actual: \"null\"\n        expected: \"\\\"progresses\\\"\"\n        ...\n    ok 2 - ledger reward has durable wallet and typed once-ever effects # SKIP\n    ok 3 - ledger importstate maps entity-qualified legacy IDs through typed FKs with provenance # SKIP\n}\n",
+  "targetTest": "ledger journey preserves current steps and permanent visits and ordered attempt snapshots",
+  "targetFile": "server/postgres/tests/ledger.test.ts",
+  "expected": "progresses table and independent permanent histories",
+  "actual": "to_regclass returned null",
+  "semanticAssessment": "The migrated owned database connected and the journey assertion failed because the planned table is absent. Other batch tests were unselected."
+}

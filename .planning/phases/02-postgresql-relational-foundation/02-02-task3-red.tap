@@ -1,0 +1,16 @@
+TAP version 13
+1..1
+not ok 1 - tests/ledger.test.ts # time=2510.08ms {
+    1..3
+    not ok 1 - ledger journey preserves current steps and permanent visits and ordered attempt snapshots # time=2507.12ms
+        ---
+        error:
+            name: "AssertionError"
+            message: "expected null to be 'progresses' // Object.is equality"
+        at: "/home/niqqa/Documents/Codex/2026-12-10/doe/ARadhana/server/postgres/tests/ledger.test.ts:8:96"
+        actual: "null"
+        expected: "\"progresses\""
+        ...
+    ok 2 - ledger reward has durable wallet and typed once-ever effects # SKIP
+    ok 3 - ledger importstate maps entity-qualified legacy IDs through typed FKs with provenance # SKIP
+}
