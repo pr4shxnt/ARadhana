@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { deferred, installApi, installSession, json, user } from './helpers/api';
 
+declare global {
+  interface Window {
+    loggerProbe: { error(): void; active(): number; started: number; cleared: number };
+  }
+}
+
 for (const refreshSucceeds of [true, false]) {
   test(`auth tracer ${refreshSucceeds ? 'retries once and renders protected page' : 'failed refresh redirects without a retry loop'}`, async ({ page, context }) => {
     const refreshRequested = deferred();
@@ -118,8 +124,8 @@ test('profile preserves draft through failed save refetch, cancel/reopen resets,
     { name: 'My Unsaved Draft', email: 'draft@example.test', avatar: null },
     { name: 'Saved Visitor', email: 'latest@example.test', avatar: null },
   ]);
+  await page.getByRole('button', { name: /Sign out.*Log in again/ }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).last().click();
   await expect(page).toHaveURL('/login');
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   expect(api.calls.filter((call) => call.path === '/auth/logout')).toHaveLength(1);
@@ -129,7 +135,7 @@ test('profile preserves draft through failed save refetch, cancel/reopen resets,
 test('logger unsupported geolocation retains visible feedback', async ({ page, context }) => {
   await context.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'geolocation', { value: undefined, configurable: true });
-    delete (Navigator.prototype as Partial<Navigator>).geolocation;
+    Reflect.deleteProperty(Navigator.prototype, 'geolocation');
   });
   const api = await installSession(context, 'admin');
   await page.goto('/admin/waypoint-logger');
@@ -163,13 +169,13 @@ test('logger callback error is visible and navigation clears every owned watch',
   await page.goto('/admin/waypoint-logger');
   await expect(page.getByText('Waiting for GPS fix...', { exact: true })).toBeVisible();
   await page.evaluate(() => {
-    (window as Window & { loggerProbe: { error(): void } }).loggerProbe.error();
+    window.loggerProbe.error();
   });
   await expect(page.getByText('GPS error: Synthetic permission denied', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
   await expect(page).toHaveURL('/admin');
   await expect.poll(() => page.evaluate(() => {
-    const probe = (window as Window & { loggerProbe: { active(): number; started: number; cleared: number } }).loggerProbe;
+    const probe = window.loggerProbe;
     return { active: probe.active(), started: probe.started, cleared: probe.cleared };
   })).toEqual({ active: 0, started: 2, cleared: 2 });
   expect(api.unexpected).toEqual([]);

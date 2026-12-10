@@ -31,7 +31,9 @@ const WaypointLoggerPage = () => {
   const [placeLong, setPlaceLong] = useState('');
 
   const [position, setPosition] = useState<GeolocationPosition | null>(null);
-  const [geoError, setGeoError] = useState<string | null>(null);
+  const [geoError, setGeoError] = useState<string | null>(() =>
+    'geolocation' in navigator ? null : 'Geolocation unsupported',
+  );
 
   const [wpName, setWpName] = useState('');
   const [wpDescription, setWpDescription] = useState('');
@@ -51,10 +53,7 @@ const WaypointLoggerPage = () => {
   };
 
   useEffect(() => {
-    if (!('geolocation' in navigator)) {
-      setGeoError('Geolocation unsupported');
-      return;
-    }
+    if (!('geolocation' in navigator)) return;
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         setPosition(pos);

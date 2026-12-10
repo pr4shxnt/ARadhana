@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGetProfileQuery, useUpdateProfileMutation } from '../store/api/userApi';
@@ -45,13 +45,6 @@ const ProfilePage = () => {
     setShowSignOutConfirm(false);
     navigate('/login', { replace: true });
   };
-
-  useEffect(() => {
-    if (data?.user) {
-      setName(data.user.name ?? '');
-      setEmail(data.user.email ?? '');
-    }
-  }, [data]);
 
   const errorMessage = error ? (error as ApiErrorResponse).data?.error ?? 'Failed to save profile' : null;
   const displayName = data?.user.name || 'Explorer';
