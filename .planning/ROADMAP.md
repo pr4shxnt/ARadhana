@@ -24,11 +24,11 @@ Improve the existing heritage-tour application through six sequential phases: es
 1. Both builds and client lint pass with the existing violations addressed.
 2. The retained auth/content/access-control baseline has automated checks, and placeholder endpoints are clearly inventoried.
 3. Recorded sensor inputs and controlled error/cleanup scenarios run repeatably without a physical phone.
-**Plans:** 4 plans, independently reviewed; ready to execute.
+**Plans:** 1/4 plans executed; remaining plans independently reviewed and ready for sequential execution.
 
 Plans:
 **Wave 1**
-- [ ] 01-01-PLAN.md — Real server contracts and safe database fixtures
+- [x] 01-01-PLAN.md — Real server contracts and safe database fixtures
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-02-PLAN.md — Browser test infrastructure and auth tracer
@@ -111,7 +111,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Verified baseline | 0/4 | Not started | — |
+| 1. Verified baseline | 1/4 | In Progress | — |
 | 2. PostgreSQL relational foundation | 0/TBD | Not started | — |
 | 3. Application migration and consistent rewards | 0/TBD | Not started | — |
 | 4. Shared GPS pipeline and stable arrival | 0/TBD | Not started | — |
