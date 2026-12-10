@@ -12,6 +12,17 @@ framework authority; `server/docs/` is historical.
 
 ## Explicit local target
 
+## Approved identity policy (02-02-01)
+
+On 2026-12-10 the user explicitly selected **SEPARATE**: retain separate User
+and Admin accounts, unique email within each account table, and never merge
+accounts by email. Session has nullable User/Admin foreign keys with an SQL
+exactly-one-owner check. Ambiguous or dangling legacy session ownership blocks
+import. Internal IDs are UUIDs; durable legacy mappings are qualified by entity
+and source identity and point through validated typed foreign keys. Existing
+credentials and token fields are preserved as data. Reauthentication at Phase 3
+cutover is proposed; Phase 2 does not enforce, rotate or revoke tokens.
+
 Tests require `ARADHANA_TEST_POSTGRES_URL`. There is no fallback to `DATABASE_URL`,
 the application `.env`, or a retained database. For example, the address without
 credentials is `postgresql://127.0.0.1:55432/aradhana_pg_test`. Supply credentials
