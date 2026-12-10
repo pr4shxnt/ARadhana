@@ -9,6 +9,51 @@ import { loadScript } from '../lib/loadScript';
 
 const WS_URL = import.meta.env.VITE_WS_URL ?? 'ws://localhost:3000';
 
+// Minimal structural surface supplied by the vendored A-Frame/THREE runtime.
+interface ARQuaternion {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+}
+
+interface ARVector3 {
+  x: number;
+  y: number;
+  z: number;
+  set(x: number, y: number, z: number): ARVector3;
+  clone(): ARVector3;
+  add(vector: ARVector3): ARVector3;
+  applyQuaternion(quaternion: ARQuaternion): ARVector3;
+  lengthSq(): number;
+  normalize(): ARVector3;
+  multiplyScalar(scale: number): ARVector3;
+}
+
+interface ARObject3D {
+  position: ARVector3;
+  scale: ARVector3;
+  getWorldPosition(target: ARVector3): ARVector3;
+  getWorldQuaternion(target: ARQuaternion): ARQuaternion;
+  lookAt(target: ARVector3): void;
+  lookAt(x: number, y: number, z: number): void;
+  rotateY(angle: number): void;
+}
+
+interface ARBox3 {
+  setFromObject(object: ARObject3D): ARBox3;
+  getSize(target: ARVector3): ARVector3;
+}
+
+interface ARThree {
+  Vector3: new (x?: number, y?: number, z?: number) => ARVector3;
+  Quaternion: new () => ARQuaternion;
+  Box3: new () => ARBox3;
+}
+
+type AREntity = HTMLElement & { object3D?: ARObject3D };
+type ARWindow = Window & { THREE?: ARThree };
+
 interface NextWaypoint {
   id: string;
   name: string;
@@ -184,7 +229,6 @@ const PathfinderPage = () => {
 
   useEffect(() => {
     updateArrow();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progressMsg]);
 
   // Milestones and side quests carry a video: it starts playing on arrival, and
@@ -219,13 +263,13 @@ const PathfinderPage = () => {
   useEffect(() => {
     if (mediaOverlay?.kind !== 'video' || !arReady) return;
     const scene = document.querySelector('a-scene') as (HTMLElement & { hasLoaded?: boolean }) | null;
-    const cameraEl = document.getElementById('camera') as (HTMLElement & { object3D?: any }) | null;
+    const cameraEl = document.getElementById('camera') as AREntity | null;
     if (!scene || !cameraEl) return;
 
     let rafId: number | null = null;
 
     const spawn = () => {
-      const THREE = (window as any).THREE;
+      const THREE = (window as ARWindow).THREE;
       const camObj = cameraEl.object3D;
       if (!THREE || !camObj) return;
 
@@ -242,7 +286,7 @@ const PathfinderPage = () => {
       const offset = dir.multiplyScalar(4); // constant camera→video offset
       const pos = camPos.clone().add(offset);
 
-      const entity = document.createElement('a-video') as HTMLElement & { object3D?: any };
+      const entity = document.createElement('a-video') as AREntity;
       // Unique per waypoint: A-Frame caches video textures by selector string,
       // so reusing one id would replay the PREVIOUS video's frozen texture.
       entity.setAttribute('src', `#ar-video-src-${mediaOverlay.waypoint.id}`);
@@ -323,11 +367,11 @@ const PathfinderPage = () => {
   useEffect(() => {
     if (mediaOverlay?.kind !== 'model3d' || !arReady) return;
     const scene = document.querySelector('a-scene') as (HTMLElement & { hasLoaded?: boolean }) | null;
-    const cameraEl = document.getElementById('camera') as (HTMLElement & { object3D?: any }) | null;
+    const cameraEl = document.getElementById('camera') as AREntity | null;
     const hitTarget = model3dInteractionRef.current;
     if (!scene || !cameraEl || !hitTarget) return;
 
-    let entity: (HTMLElement & { object3D?: any }) | null = null;
+    let entity: AREntity | null = null;
     // Authors export these at wildly different native scales (some in meters,
     // some effectively in centimeters or arbitrary units) — a fixed scale factor
     // either leaves tiny models invisible or blows huge ones up past the camera.
@@ -346,7 +390,7 @@ const PathfinderPage = () => {
     const GROUND_DROP = 1.4;
 
     const spawn = () => {
-      const THREE = (window as any).THREE;
+      const THREE = (window as ARWindow).THREE;
       const camObj = cameraEl.object3D;
       if (!THREE || !camObj) return;
 
@@ -371,7 +415,7 @@ const PathfinderPage = () => {
       scene.appendChild(ground);
       arModelGroundRef.current = ground;
 
-      const el = document.createElement('a-entity') as HTMLElement & { object3D?: any };
+      const el = document.createElement('a-entity') as AREntity;
       el.setAttribute('gltf-model', `url(${mediaOverlay.waypoint.model3d})`);
       el.setAttribute('position', `${pos.x} ${groundY} ${pos.z}`);
       el.addEventListener('model-loaded', () => {
@@ -658,7 +702,6 @@ const PathfinderPage = () => {
 
   useEffect(() => {
     return stopNavigation;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const sendConfirm = (routeId: string) => {
