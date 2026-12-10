@@ -50,14 +50,14 @@ Plans:
 2. Database tests reject orphan/duplicate/invalid domain records and verify required fields and validated constraints.
 3. Coordinates and waypoint ordering obey the target schema.
 4. Repeating seeds preserves existing activity; import rehearsal reports ID mappings, reconciliation results and recovery steps.
-**Plans:** 4/6 plans executed in 6 sequential waves; independent plan review passed. Bootstrap, schema, migrations, seeds, and read-only source inventory/conversion verified; durable import and reconciliation next.
+**Plans:** 5/6 plans executed in 6 sequential waves; independent plan review passed. Bootstrap, schema, migrations, seeds, read-only inventory/conversion, and durable EFC import/reconciliation/recovery verified; acceptance and retained-source rehearsal next.
 
 Plans:
 - [x] 02-01-PLAN.md — Isolated PostgreSQL bootstrap, safe fixtures and guarded CLI
 - [x] 02-02-PLAN.md — Ownership decision and relational integrity schema
 - [x] 02-03-PLAN.md — Migration replay, catalog checks and nondestructive seeds
 - [x] 02-04-PLAN.md — Read-only inventory and strict legacy conversion
-- [ ] 02-05-PLAN.md — Durable import, reconciliation and recovery
+- [x] 02-05-PLAN.md — Durable import, reconciliation and recovery
 - [ ] 02-06-PLAN.md — Full regression gate and selected-source rehearsal
 **Planning notes:** Choose account ownership, legacy-ID/UUID mapping and migration tightening before generating schema; keep source data intact.
 
@@ -120,7 +120,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Verified baseline | 4/4 | Complete    | 2026-12-10 |
-| 2. PostgreSQL relational foundation | 4/6 | In Progress | — |
+| 2. PostgreSQL relational foundation | 5/6 | In Progress | — |
 | 3. Application migration and consistent rewards | 0/TBD | Not started | — |
 | 4. Shared GPS pipeline and stable arrival | 0/TBD | Not started | — |
 | 5. Compass and AR stability | 0/TBD | Not started | — |
