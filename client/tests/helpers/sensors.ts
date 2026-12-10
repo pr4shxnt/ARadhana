@@ -47,6 +47,7 @@ interface SensorProbe {
   followCalls: number;
   gpsErrors: number[];
   liveEntities(): number;
+  listenerLabels(): string[];
 }
 
 declare global { interface Window { sensorProbe: SensorProbe } }
@@ -87,7 +88,9 @@ function installDriver(options: SensorOptions) {
   const add = EventTarget.prototype.addEventListener;
   const remove = EventTarget.prototype.removeEventListener;
   EventTarget.prototype.addEventListener = function(type, callback, settings) {
-    if (!callback || !owned()) return add.call(this, type, callback, settings);
+    // WebSocket property handlers belong to the browser/socket boundary and are
+    // counted by socket identity; only explicit application subscriptions count here.
+    if (!callback || this instanceof WebSocket || !owned()) return add.call(this, type, callback, settings);
     const capture = typeof settings === 'boolean' ? settings : settings?.capture ?? false;
     const existing = listeners.find((r) => r.active && r.target === this && r.type === type && r.original === callback && r.capture === capture);
     if (existing) return;
@@ -141,21 +144,29 @@ function installDriver(options: SensorOptions) {
 
   const sockets: { ws: WebSocket; open?: (e: Event) => void; message?: (e: MessageEvent) => void }[] = [];
   const NativeSocket = window.WebSocket;
-  const openSetter = Object.getOwnPropertyDescriptor(NativeSocket.prototype, 'onopen')!.set!;
-  const messageSetter = Object.getOwnPropertyDescriptor(NativeSocket.prototype, 'onmessage')!.set!;
   window.WebSocket = new Proxy(NativeSocket, { construct(Target, args: [string, string?]) {
     const ws = new Target(...args);
     if (args[0].includes('/ws/pathfinder')) {
       const record: typeof sockets[number] = { ws };
       sockets.push(record);
+      let openListener: EventListener | undefined;
+      let messageListener: EventListener | undefined;
       Object.defineProperties(ws, {
-        onopen: { configurable: true, set(callback: (e: Event) => void) {
-          record.open = callback;
-          openSetter.call(ws, (e: Event) => { if (!options.delayOpen) runOwned(() => callback(e)); });
+        onopen: { configurable: true, set(callback: ((e: Event) => void) | null) {
+          if (openListener) ws.removeEventListener('open', openListener);
+          if (callback) {
+            record.open = callback;
+            openListener = (e: Event) => { if (!options.delayOpen) runOwned(() => callback(e)); };
+            ws.addEventListener('open', openListener);
+          }
         } },
-        onmessage: { configurable: true, set(callback: (e: MessageEvent) => void) {
-          record.message = callback;
-          messageSetter.call(ws, (e: MessageEvent) => runOwned(() => callback(e)));
+        onmessage: { configurable: true, set(callback: ((e: MessageEvent) => void) | null) {
+          if (messageListener) ws.removeEventListener('message', messageListener);
+          if (callback) {
+            record.message = callback;
+            messageListener = (e: Event) => runOwned(() => callback(e as MessageEvent));
+            ws.addEventListener('message', messageListener);
+          }
         } },
       });
     }
@@ -186,9 +197,11 @@ function installDriver(options: SensorOptions) {
       getWorldQuaternion(q: Quaternion) { return q; }, lookAt() {}, rotateY() {},
     };
   }
+  const scenes: HTMLElement[] = [];
   class Scene extends HTMLElement {
     hasLoaded = options.sceneLoaded !== false;
     connectedCallback() {
+      scenes.push(this);
       // Simulated camera track is vendor-owned; production scene cleanup must stop it.
       const video = document.createElement('video');
       let active = true;
@@ -234,9 +247,10 @@ function installDriver(options: SensorOptions) {
       }
     },
     open: () => { const r = sockets.at(-1); if (r) runOwned(() => r.open?.(new Event('open'))); },
-    loadScenes() { document.querySelectorAll('a-scene').forEach((scene) => scene.dispatchEvent(new Event('loaded'))); },
+    loadScenes() { scenes.forEach((scene) => scene.dispatchEvent(new Event('loaded'))); },
     get followCalls() { return followCalls; }, gpsErrors,
     liveEntities: () => document.querySelectorAll('a-video,a-entity,a-circle').length,
+    listenerLabels: () => listeners.filter((r) => r.active).map((r) => `${r.type}:${r.target instanceof HTMLElement ? r.target.tagName : 'window'}`),
   };
 }
 
@@ -249,7 +263,6 @@ export const progress = (distanceMeters = 120, arrived = false, video = false, m
 export async function installSensors(page: Page, options: SensorOptions = {}) {
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
-  await page.context().addInitScript(installDriver, options);
   const sockets: WebSocketRoute[] = [];
   const frames: unknown[] = [];
   const startRequested = deferred();
@@ -260,6 +273,8 @@ export async function installSensors(page: Page, options: SensorOptions = {}) {
     if (call.path === '/auth/me') await json(route, 200, { user });
     else if (call.path === '/visiting-places') await json(route, 200, { places: [{ id: 'synthetic-place', name: 'Synthetic Site', description: 'Synthetic trace only', lat: '27', long: '85' }] });
     else if (call.path === '/user-progress/summary') await json(route, 200, { user: { name: 'Synthetic Visitor', avatar: null }, trips: [] });
+    else if (call.path === '/user/points') await json(route, 200, { total: 0, entries: [], rewards: [] });
+    else if (call.path === '/user/profile') await json(route, 200, { user: { ...user, name: 'Synthetic Visitor', avatar: null } });
     else if (call.path === '/user-progress' && call.method === 'POST') {
       startRequested.release(); await startGate;
       await json(route, 200, { progress: { id: 'synthetic-progress', user_id: user.id, visiting_place_id: 'synthetic-place', route_progress: [] } });
@@ -273,6 +288,9 @@ export async function installSensors(page: Page, options: SensorOptions = {}) {
   });
   await page.context().route('**/vendor/**', (route) => options.vendorFailure ? route.abort('failed') : route.fulfill({ contentType: 'application/javascript', body: '/* Controlled vendor boundary; scene supplied by init script. */' }));
   await page.context().route('**/synthetic.mp4', (route) => route.fulfill({ status: 204 }));
+  // Install after routeWebSocket's init script so its real routed implementation
+  // remains the boundary we observe rather than replacing this probe later.
+  await page.context().addInitScript(installDriver, options);
   return { ...api, frames, sockets, startRequested, ticketRequested,
     holdStart: (promise: Promise<void>) => { startGate = promise; }, holdTicket: (promise: Promise<void>) => { ticketGate = promise; },
     send: (message: unknown) => sockets.at(-1)!.send(JSON.stringify(message)),
