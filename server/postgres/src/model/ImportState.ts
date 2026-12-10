@@ -34,7 +34,7 @@ export const SourceArchive = defineTable('SourceArchive', {
   section: { type: 'string', required: true, enum: ['record', 'ledger_entry', 'progress_step', 'quiz_question', 'quiz_answer'] },
   ordinal: { type: 'integer', required: true, min: 0 },
   payload: { type: 'json', required: true }, provenance: { type: 'json', required: true },
-}, { indexes: [{ fields: { manifest: 1, entity: 1, source_record: 1, section: 1, ordinal: 1 }, unique: true }] });
+}, { indexes: [{ name: 'sourcearchives_record_ordinal_key', fields: { manifest: 1, entity: 1, source_record: 1, section: 1, ordinal: 1 }, unique: true }] });
 export const MilestoneObservation = defineTable('MilestoneObservation', {
   manifest: { type: 'uuid', ref: 'ImportManifest', required: true, onDelete: 'restrict' },
   source: { type: 'string', required: true }, source_record: { type: 'string', required: true },
