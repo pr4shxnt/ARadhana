@@ -3,6 +3,9 @@ import bcrypt from 'bcrypt';
 import { FixtureDatabase, fixtureTarget } from './helpers/database.js';
 import { CookieJar, startHttp } from './helpers/http.js';
 import { User } from '../dist/src/model/User.js';
+import { Admin } from '../dist/src/model/Admin.js';
+import { VisitingPlace } from '../dist/src/model/VisitingPlace.js';
+import VisitingRoutes from '../dist/src/model/VisitingRoutes.js';
 
 const input = process.env.ARADHANA_TEST_MONGO_URI;
 let fixture: FixtureDatabase;
@@ -53,5 +56,153 @@ describe('tracer', () => {
     const me = await http.request('/auth/me', { jar });
     expect(me.status).toBe(200);
     expect(me.body.user).toMatchObject({ id: user.id, email: user.email, role: 'user' });
+  });
+});
+
+let accountNumber = 0;
+async function account(role: 'user' | 'admin', active = true) {
+  const data = { name: 'Synthetic account', email: `${fixture.target.owner}-${++accountNumber}@example.invalid`,
+    password: awaitPassword, role, isActive: active };
+  return role === 'admin'
+    ? fixture.create('admins', () => Admin.create(data))
+    : fixture.create('users', () => User.create(data));
+}
+
+async function loginAccount(role: 'user' | 'admin') {
+  const record = await account(role);
+  const jar = new CookieJar();
+  const login = await http.request('/auth/login', { method: 'POST', body: { email: record.email, password }, jar });
+  expect(login.status).toBe(200);
+  expect(login.body).toEqual({ message: role === 'admin' ? 'Logged in as admin' : 'Logged in' });
+  return { record, jar };
+}
+
+describe('retained HTTP contracts', () => {
+  it.each(['user', 'admin'] as const)('%s login and real role-protected current-user', async role => {
+    const { record, jar } = await loginAccount(role);
+    const me = await http.request('/auth/me', { jar });
+    expect(me.status).toBe(200);
+    expect(me.body.user).toMatchObject({ id: record.id, role, email: record.email });
+    const users = await http.request('/admin/users', { jar });
+    expect(users.status).toBe(role === 'admin' ? 200 : 403);
+    if (role === 'admin') {
+      expect(users.body.total).toBeGreaterThan(0);
+      expect(users.body.users.every((entry: Record<string, unknown>) => !('password' in entry))).toBe(true);
+    }
+  });
+
+  it.each(['user', 'admin'] as const)('%s rejects incorrect passwords and suspended accounts', async role => {
+    const record = await account(role);
+    const bad = await http.request('/auth/login', { method: 'POST', body: { email: record.email, password: 'wrong' } });
+    expect(bad.status).toBe(401);
+    expect(bad.body).toEqual({ error: 'Invalid credentials' });
+    const suspended = await account(role, false);
+    const denied = await http.request('/auth/login', { method: 'POST', body: { email: suspended.email, password } });
+    expect(denied.status).toBe(403);
+    expect(denied.body).toEqual({ error: 'Account suspended' });
+    expect(denied.cookies).toHaveLength(0);
+  });
+
+  it('rejects missing credentials, unknown accounts, missing and malformed authentication', async () => {
+    const missing = await http.request('/auth/login', { method: 'POST', body: {} });
+    expect(missing.status).toBe(400);
+    expect(missing.body).toEqual({ error: 'email and password are required' });
+    expect((await http.request('/auth/login', { method: 'POST', body: { email: 'unknown@example.invalid', password } })).status).toBe(401);
+    for (const path of ['/auth/me', '/visiting-places', '/visiting-routes', '/admin/users']) {
+      expect((await http.request(path)).status).toBe(401);
+      expect((await http.request(path, { cookie: 'efc_token=malformed' })).status).toBe(401);
+    }
+  });
+
+  it.each(['user', 'admin'] as const)('%s refresh rotates persistence, rejects replay and retains body token variant', async role => {
+    const { record, jar } = await loginAccount(role);
+    const model = role === 'admin' ? Admin : User;
+    const previous = jar.value('efc_refresh_token');
+    const refreshed = await http.request('/auth/refresh', { method: 'POST', jar, body: {} });
+    expect(refreshed.status).toBe(200);
+    expect(refreshed.body).toEqual({ message: 'Token refreshed' });
+    expect(Boolean(jar.value('efc_refresh_token') && jar.value('efc_refresh_token') !== previous)).toBe(true);
+    expect((await model.findById(record.id))?.refreshToken === jar.value('efc_refresh_token')).toBe(true);
+    expect((await http.request('/auth/refresh', { method: 'POST', body: { refreshToken: previous } })).status).toBe(401);
+    const bodyRefresh = await http.request('/auth/refresh', { method: 'POST', body: { refreshToken: jar.value('efc_refresh_token') } });
+    expect(bodyRefresh.status).toBe(200);
+    const after = await model.findById(record.id);
+    expect(Boolean(after?.refreshToken && after.refreshToken !== jar.value('efc_refresh_token'))).toBe(true);
+  });
+
+  it.each(['user', 'admin'] as const)('%s expired refresh rejects without rotation', async role => {
+    const { record, jar } = await loginAccount(role);
+    const model = role === 'admin' ? Admin : User;
+    await model.update(record.id, { refreshTokenExpiry: new Date(0) });
+    const response = await http.request('/auth/refresh', { method: 'POST', jar, body: {} });
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({ error: 'Invalid or expired refresh token' });
+    expect((await model.findById(record.id))?.refreshToken === jar.value('efc_refresh_token')).toBe(true);
+    expect(response.cookies).toHaveLength(0);
+  });
+
+  it('missing refresh rejects and logout clears the browser contract without server revocation claims', async () => {
+    const missing = await http.request('/auth/refresh', { method: 'POST', body: {} });
+    expect(missing.status).toBe(401);
+    expect(missing.body).toEqual({ error: 'Refresh token required' });
+    const { record, jar } = await loginAccount('user');
+    const copiedAccess = jar.value('efc_token');
+    const copiedRefresh = jar.value('efc_refresh_token');
+    const logout = await http.request('/auth/logout', { method: 'POST', jar, body: {} });
+    expect(logout.status).toBe(200);
+    expect(logout.body).toEqual({ message: 'Logged out successfully' });
+    expect(logout.cookies).toHaveLength(2);
+    for (const cookie of logout.cookies) {
+      expect(cookie.includes('HttpOnly') && cookie.includes('SameSite=Strict') && cookie.includes('Path=/')).toBe(true);
+      expect(cookie.includes('Expires=Thu, 01 Jan 1970')).toBe(true);
+    }
+    expect(jar.header()).toBe('');
+    expect((await http.request('/auth/me', { jar })).status).toBe(401);
+    // Observed limitation: logout only clears cookies; copied tokens are not revoked.
+    expect((await http.request('/auth/me', { cookie: `efc_token=${copiedAccess}` })).status).toBe(200);
+    expect((await User.findById(record.id))?.refreshToken === copiedRefresh).toBe(true);
+  });
+
+  it('places retain DTOs, routes filter/order numerically, and denied content writes leave counts unchanged', async () => {
+    const { jar } = await loginAccount('user');
+    const place = async (name: string) => fixture.create('visitingplaces', () => VisitingPlace.create({
+      name, description: 'Synthetic place', lat: '27.7', long: '85.3', badge: '', visit_threshold_meters: 10, visitor_count: 0,
+    }));
+    const a = await place('First place');
+    const b = await place('Empty place');
+    for (const index of [10, 2, 1]) await fixture.create('visitingroutes', () => VisitingRoutes.create({
+      visiting_place_id: a.id, name: `Waypoint ${index}`, description: 'Synthetic waypoint', type: 'node',
+      coordinates: { lat: '27.7', long: '85.3' }, index, media: '',
+    }));
+    const places = await http.request('/visiting-places', { jar });
+    expect(places.status).toBe(200);
+    expect(places.body.places).toHaveLength(2);
+    expect(places.body.places.find((entry: { id: string }) => entry.id === a.id)).toMatchObject({
+      id: a.id, name: 'First place', lat: '27.7', long: '85.3', visit_threshold_meters: 10,
+    });
+    const routes = await http.request(`/visiting-routes?visiting_place_id=${a.id}`, { jar });
+    expect(routes.status).toBe(200);
+    expect(routes.body.routes.map((entry: { index: number }) => entry.index)).toEqual([1, 2, 10]);
+    for (const route of routes.body.routes) {
+      expect(typeof route.id).toBe('string');
+      expect(route.visiting_place_id).toBe(a.id);
+      expect(route.coordinates).toEqual({ lat: '27.7', long: '85.3' });
+    }
+    expect((await http.request(`/visiting-routes?visiting_place_id=${b.id}`, { jar })).body).toEqual({ routes: [] });
+    for (const query of ['', '?visiting_place_id=a&visiting_place_id=b']) {
+      const invalid = await http.request(`/visiting-routes${query}`, { jar });
+      expect(invalid.status).toBe(400);
+      expect(invalid.body).toEqual({ error: 'visiting_place_id query param is required' });
+    }
+    const counts = [await VisitingPlace.count({}), await VisitingRoutes.count({})];
+    for (const path of ['/visiting-places', '/visiting-routes']) {
+      for (const cookie of [undefined, 'efc_token=malformed']) {
+        expect((await http.request(path, { method: 'POST', body: {}, cookie })).status).toBe(401);
+      }
+      const denied = await http.request(path, { method: 'POST', body: {}, jar });
+      expect(denied.status).toBe(403);
+      expect(denied.body).toEqual({ error: 'Forbidden' });
+    }
+    expect([await VisitingPlace.count({}), await VisitingRoutes.count({})]).toEqual(counts);
   });
 });
