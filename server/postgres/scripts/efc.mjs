@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const cwd = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
 const allowed = args.join(' ');
-if (!/^(migrate|status|rollback(?: --steps [1-9][0-9]?)?|generate --verify|generate [a-z][a-z0-9_]* --tighten(?: --verify)?|sync --dry-run --exit-code)$/.test(allowed)) {
+if (!/^(migrate|status|rollback(?: --steps [1-9][0-9]?)?|generate --verify|generate [a-z][a-z0-9_]* --tighten(?: --verify)?|sync --dry-run --exit-code|seed(?: (?:content|admin))?)$/.test(allowed)) {
   console.error('Unsupported foundation EFC command or flags');
   process.exit(1);
 }
@@ -43,11 +43,18 @@ if (process.exitCode) process.exit(process.exitCode);
 
 // The public package's documented executable; no shell and no caller-selected SQL.
 const executable = path.join(path.dirname(require.resolve('express-file-cluster')), 'cli/index.js');
+const seedEnv = args[0] === 'seed'
+  ? Object.fromEntries(
+      ['SEED_ADMIN_EMAIL', 'SEED_ADMIN_NAME', 'SEED_ADMIN_PASSWORD']
+        .filter((key) => process.env[key] !== undefined)
+        .map((key) => [key, process.env[key]]),
+    )
+  : {};
 const child = spawn(process.execPath, [executable, 'db', ...args], {
   cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
-  env: { PATH: process.env.PATH, NODE_ENV: 'test', DATABASE_URL: url.href },
+  env: { PATH: process.env.PATH, NODE_ENV: 'test', DATABASE_URL: url.href, ...seedEnv },
 });
-const secrets = [url.href, url.password, decodeURIComponent(url.password)].filter(Boolean);
+const secrets = [url.href, url.password, decodeURIComponent(url.password), process.env.SEED_ADMIN_PASSWORD].filter(Boolean);
 function redact(chunk) {
   let result = String(chunk);
   for (const secret of secrets) result = result.replaceAll(secret, '[redacted]');

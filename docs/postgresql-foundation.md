@@ -1,8 +1,10 @@
 # Isolated PostgreSQL foundation
 
 The retained server still uses MongoDB. `server/postgres/` is a separate EFC 0.12.1
-root with its own model registry, build and migrations. It currently contains only
-`FoundationProbe`; it does not provide application routes, auth or Pathfinder.
+root with its own model registry, build, tightened migrations, catalog verifier,
+and repeatable non-destructive seeds. It defines the full relational domain schema
+(`Identity`, `Content`, `Journey`, `Rewards`, `ImportState`, plus `FoundationProbe`)
+without replacing live application routes, auth, or Pathfinder.
 No cutover or deployment has occurred.
 
 The exact drivers are `pg@8.23.1` and `drizzle-orm@0.45.4`. Their npm repository
@@ -84,20 +86,31 @@ npm --prefix server run pg:efc -- status
 npm --prefix server run pg:efc -- generate --verify
 npm --prefix server run pg:efc -- sync --dry-run --exit-code
 npm --prefix server run pg:efc -- rollback --steps 1
+npm --prefix server run pg:efc -- seed content
+SEED_ADMIN_EMAIL=ops@example.test SEED_ADMIN_NAME='Ops Admin' SEED_ADMIN_PASSWORD='<secret>' \
+  npm --prefix server run pg:efc -- seed admin
 ```
 
-Generation is for a new model change; the initial migration is already committed
-as `server/postgres/src/migrations/20261210000100_foundation_probe.ts`. Its SQL was
-generated with `--tighten` and reviewed: UUID primary key, double-precision
-coordinates, timestamps and required-coordinate constraints. It does not call
-model sync or import legacy models. EFC records applied history in
-`efc_migrations`. The full tracer applies twice, verifies replay against models,
-checks drift exit 0, and asserts only probe/history tables exist in its schema.
+### Committed Migrations and Catalog Verification
+
+Three tightened migrations recreate the complete 22-table staging schema:
+1. `20261210000100_foundation_probe.ts` — initial EFC bootstrap probe.
+2. `20261210000200_identity_content.ts` — separate `users`/`admins`, `roles`, XOR-owned `sessions`, numeric bounded `places`/`waypoints`, and 5-question `quizes`/`questions`/`options` with deferred answer FK.
+3. `20261210000300_journeys_rewards.ts` — resettable `progresses`/`progresssteps`, lifetime `visits`/`quizattempts` (with SQL-verified snapshot scoring), `wallets`/`redemptions`/`rewardevents` (mutually exclusive typed target FKs and once-ever unique indexes), and `importmanifests`/`legacymaps`/`sourcearchives`/`milestoneobservations`.
+
+No committed migration calls `Model.sync()`. Because EFC drift checks (`sync --dry-run --exit-code` and `generate --verify`) do not independently inspect custom SQL `CHECK` constraints or composite FKs, `server/postgres/src/lib/catalog.ts` verifies all 22 tables, validated (`convalidated = true`) foreign keys and custom constraints, required `NOT NULL` columns, and unique indexes directly against PostgreSQL system catalogs.
+
+A failing migration halts with exit code 1 without recording itself in `efc_migrations`; previously committed batches stay intact so a corrected migration can retry cleanly.
+
+### Repeatable Non-Destructive Seeds (`DB-06`)
+
+- **Content seed (`seed content`):** Extracted sample tour constants for Orchid College (8 waypoints + 5-question quiz) and Pashupatinath Temple (7 waypoints + 5-question quiz) in `server/postgres/src/lib/seedContent.ts` (never imports or executes legacy destructive Mongo scripts). Runs inside a single transaction under `pg_advisory_xact_lock`, upserts by immutable `seed_key`, updates only seed-owned metadata fields, and preserves stable IDs, `visitor_count`, `progresses`, `visits`, `quizattempts`, `wallets`, `rewardevents`, and `redemptions`. If an incompatible quiz update is attempted after historical `quizattempts` exist, the seed refuses explicitly instead of rewriting historical quiz content.
+- **Admin seed (`seed admin`):** Reads `SEED_ADMIN_EMAIL`, `SEED_ADMIN_NAME`, and `SEED_ADMIN_PASSWORD` from the environment (no hardcoded default password). Serializes under `pg_advisory_xact_lock`, hashes new passwords with bcrypt cost 10, and preserves existing admin credentials, name, role, and permissions on repeat runs (allowing `SEED_ADMIN_PASSWORD` to be omitted when the admin already exists). Passwords, hashes, tokens, and connection URLs are never printed to stdout/stderr and are redacted by `scripts/efc.mjs`.
 
 The wrapper permits only the documented migration/status/rollback, tightened
-generation/verification and read-only drift commands shown above. It rejects
-arbitrary URLs/flags, direct sync, studio, seeds and generic SQL. Children use
-shell-free argv. Failure is nonzero; output redacts target credentials. A 15s
+generation/verification, read-only drift, and allowlisted `seed content` / `seed admin` commands shown above. It rejects
+arbitrary URLs/flags, direct sync, studio, unknown seeds and generic SQL. Children use
+shell-free argv. Failure is nonzero; output redacts target credentials and `SEED_ADMIN_PASSWORD`. A 15s
 deadline terminates the CLI process group, followed by a forced kill after 1s.
 Runtime test children have a 12s outer deadline and a 5s shutdown deadline.
 

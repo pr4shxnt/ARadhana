@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { ownedFixture, connectTarget, type PgClient } from './target.js';
 
 export const foundationRoot = fileURLToPath(new URL('../..', import.meta.url));
-export async function efc(url: string, args: string[]) {
+export async function efc(url: string, args: string[], extraEnv: Record<string, string> = {}) {
   return promisify(execFile)(process.execPath, ['scripts/efc.mjs', ...args], {
     cwd: foundationRoot, timeout: 25_000, maxBuffer: 2_000_000,
-    env: { PATH: process.env.PATH, NODE_ENV: 'test', ARADHANA_FOUNDATION_POSTGRES_URL: url },
+    env: { PATH: process.env.PATH, NODE_ENV: 'test', ARADHANA_FOUNDATION_POSTGRES_URL: url, ...extraEnv },
   });
 }
 export async function modelCheck(url: string, code: string) {
