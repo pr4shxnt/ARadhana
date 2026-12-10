@@ -15,7 +15,7 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 
 ### PostgreSQL foundation and data preservation
 
-- [ ] **DB-01**: A documented local PostgreSQL environment boots with EFC 0.12.1 using installed pg/drizzle-orm drivers, explicit database configuration and bounded connection pools.
+- [x] **DB-01**: A documented local PostgreSQL environment boots with EFC 0.12.1 using installed pg/drizzle-orm drivers, explicit database configuration and bounded connection pools.
 - [ ] **DB-02**: Target domain entities use EFC defineTable with explicit account/session ownership, typed relations and normalized visit, attempt and reward-event records.
 - [ ] **DB-03**: Database tests prove foreign keys, required fields, enum/check rules and compound uniqueness reject invalid rows, including user/place progress, user/waypoint visits, user/quiz attempts and one-time award identity.
 - [ ] **DB-04**: Places and waypoints store validated numeric latitude/longitude; waypoint order is unique within a place and invalid coordinate ranges are rejected.
@@ -86,7 +86,7 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 | BASE-01 | Phase 1 | Complete |
 | BASE-02 | Phase 1 | Complete |
 | BASE-03 | Phase 1 | Complete |
-| DB-01 | Phase 2 | Pending |
+| DB-01 | Phase 2 | Complete |
 | DB-02 | Phase 2 | Pending |
 | DB-03 | Phase 2 | Pending |
 | DB-04 | Phase 2 | Pending |
