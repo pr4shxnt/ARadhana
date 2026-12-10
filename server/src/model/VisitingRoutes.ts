@@ -21,7 +21,7 @@ export interface RouteDocument {
 const VisitingRoutes = defineModel<RouteDocument>("VisitingRoutes", {
   coordinates: { type: "object", required: true },
   type: {
-    type: "enum",
+    type: "string",
     enum: ["milestone", "node", "start", "end", "side_quest"],
     required: true,
   },

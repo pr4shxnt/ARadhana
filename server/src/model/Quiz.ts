@@ -17,13 +17,10 @@ export const Quiz = defineModel<QuizDocument>("Quiz", {
   visiting_place_id: { type: "string", required: true, unique: true },
   questions: {
     type: "array",
-    items: {
-      type: "object",
-      properties: {
-        question: { type: "string", required: true },
-        options: { type: "array", required: true },
-        correct_index: { type: "number", required: true },
-      },
+    of: {
+      question: { type: "string", required: true },
+      options: { type: "array", of: "string", required: true },
+      correct_index: { type: "number", required: true },
     },
     default: [],
   },
