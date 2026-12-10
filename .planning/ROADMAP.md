@@ -50,7 +50,7 @@ Plans:
 2. Database tests reject orphan/duplicate/invalid domain records and verify required fields and validated constraints.
 3. Coordinates and waypoint ordering obey the target schema.
 4. Repeating seeds preserves existing activity; import rehearsal reports ID mappings, reconciliation results and recovery steps.
-**Plans:** 5/6 plans executed in 6 sequential waves; independent plan review passed. Bootstrap, schema, migrations, seeds, read-only inventory/conversion, and durable EFC import/reconciliation/recovery verified; acceptance and retained-source rehearsal next.
+**Plans:** 5/6 plans complete; Plan 02-06 automated acceptance & 10-step composite regression gate passed (83/83 tests); awaiting human checkpoint 02-06-02 (retained-source selection) to close DB-07 and Phase 2.
 
 Plans:
 - [x] 02-01-PLAN.md — Isolated PostgreSQL bootstrap, safe fixtures and guarded CLI
@@ -58,7 +58,7 @@ Plans:
 - [x] 02-03-PLAN.md — Migration replay, catalog checks and nondestructive seeds
 - [x] 02-04-PLAN.md — Read-only inventory and strict legacy conversion
 - [x] 02-05-PLAN.md — Durable import, reconciliation and recovery
-- [ ] 02-06-PLAN.md — Full regression gate and selected-source rehearsal
+- [ ] 02-06-PLAN.md — Full regression gate (passed) and selected-source rehearsal (pending checkpoint 02-06-02)
 **Planning notes:** Choose account ownership, legacy-ID/UUID mapping and migration tightening before generating schema; keep source data intact.
 
 ### Phase 3: Application migration and consistent rewards

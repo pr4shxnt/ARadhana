@@ -2,12 +2,12 @@
 gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: PostgreSQL relational foundation
-status: executing
-stopped_at: Completed 02-05-PLAN.md; ready for 02-06 whole-foundation acceptance and retained-source rehearsal
-last_updated: "2026-12-10T18:23:00.000Z"
+status: checkpoint_pending
+stopped_at: Plan 02-06 automated acceptance & 10-step composite regression gate passed (83/83 tests); awaiting human checkpoint 02-06-02 (retained-source selection) for DB-07
+last_updated: "2026-12-10T18:30:00.000Z"
 last_activity: 2026-12-11
-last_activity_desc: Plan 02-05 complete; durable EFC import, reconciliation, recovery, and pg:import CLI verified
-state_head: cdd79c3
+last_activity_desc: Plan 02-06 acceptance tracer and 10-step regression gate passed (41 PG + 17 server + 25 browser); DB-07 awaiting retained-source checkpoint 02-06-02
+state_head: 175873e
 progress:
   total_phases: 6
   completed_phases: 1
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-12-10)
 
 ## Current Position
 
-Phase: 02 (PostgreSQL relational foundation) — EXECUTING
-Plan: 6 of 6
-Status: Ready to execute
-Last activity: 2026-12-11 — Plan 02-05 complete; durable EFC import, reconciliation, recovery, and pg:import CLI verified
+Phase: 02 (PostgreSQL relational foundation) — CHECKPOINT PENDING (02-06-02)
+Plan: 6 of 6 (automated gate passed; retained-source authorization pending)
+Status: Awaiting human checkpoint 02-06-02 for DB-07
+Last activity: 2026-12-11 — Plan 02-06 acceptance tracer and full 10-step regression gate passed (83/83 tests, 0 skipped, 0 warnings)
 
 Progress: [██░░░░░░░░] 17% (milestone phases)
 
