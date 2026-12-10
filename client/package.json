@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:baseline": "playwright test"
+    "test:baseline": "playwright test",
+    "test:typecheck": "tsc -p tsconfig.tests.json",
+    "test:lint": "eslint playwright.config.ts tests/helpers/api.ts tests/baseline.spec.ts --max-warnings 0"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",
