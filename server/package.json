@@ -15,7 +15,8 @@
     "seed:quiz": "tsx src/scripts/seedQuiz.ts",
     "test:postgres": "vitest run --config postgres/vitest.config.ts",
     "build:postgres": "tsc -p postgres/tsconfig.json",
-    "pg:efc": "node postgres/scripts/efc.mjs"
+    "pg:efc": "node postgres/scripts/efc.mjs",
+    "pg:import": "node postgres/scripts/import.mjs"
   },
   "dependencies": {
     "bcrypt": "^5.1.0",

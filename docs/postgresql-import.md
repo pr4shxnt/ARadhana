@@ -41,3 +41,64 @@ Any blocking anomaly (`promotable: false`) stops target promotion before writes:
 - `WALLET_BALANCE_MISMATCH` / `WALLET_NEGATIVE_OR_INVALID_BALANCE` / `VISITOR_COUNT_MISMATCH`: Stored totals or visitor counts disagree with ledger history.
 
 Operators resolve anomalies by inspecting the private snapshot and choosing an explicit remediation plan; the converter never silently mutates source history or invents compensating ledger entries.
+
+## Guarded Rehearsal Command (`pg:import`)
+
+The root script `npm --prefix server run pg:import -- ...` invokes `server/postgres/scripts/import.mjs` → `tsx src/import/run.ts` with a clean environment (never inheriting `.env`, `DATABASE_URL`, or `MONGO_URI`) and redacts URI credentials from stdout/stderr.
+
+### Inventory-Only Mode (Zero Target Writes)
+
+```bash
+npm --prefix server run pg:import -- \
+  --mode inventory \
+  --source-kind retained \
+  --source-snapshot /secure/path/snapshot.json \
+  --report-out /path/to/inventory-report.json
+```
+
+Or from a verified read-only MongoDB principal during a declared consistency window:
+
+```bash
+npm --prefix server run pg:import -- \
+  --mode inventory \
+  --source-kind retained \
+  --source-mongo "mongodb://readonly_user:pass@127.0.0.1:27017/<db>" \
+  --source-id "<explicit-source-label>" \
+  --consistency maintenance-window \
+  --probe-readonly \
+  --private-snapshot-out /secure/path/private-snapshot.json \
+  --report-out /path/to/inventory-report.json
+```
+
+- Exits `0` only when zero blocking anomalies exist; exits `2` when blocking anomalies are reported (writing the redacted report for operator review).
+
+### Rehearsal Mode (Owned Migrated Target + Full Reconciliation)
+
+```bash
+npm --prefix server run pg:import -- \
+  --mode rehearsal \
+  --source-kind retained \
+  --source-snapshot /secure/path/private-snapshot.json \
+  --target-pg "postgresql://127.0.0.1:55432/aradhana_pg_test?options=-c%20search_path%3Daradhana_pg_test_<32hex>" \
+  --report-out /path/to/rehearsal-report.json
+```
+
+- Refuses writes if any blocking anomaly exists, if `--target-pg` fails ownership/loopback checks, if `--source-mongo` equals `--target-pg`, or if the destination contains unowned non-seeded rows.
+- Uses EFC `defineTable` models and `transaction()` so every target row and its `LegacyMap` row commit atomically.
+- Runs independent post-apply reconciliation (`reconcileTarget`) checking every entity count, complete `LegacyMap` coverage, ordered progress steps/questions/options/attempt snapshots, per-user and global `earned`/`redeemed`/`balance` sums, `visitor_count` vs. durable `place_complete` events, `SourceArchive`/`MilestoneObservation` counts, and post-import source digest equality.
+- Sets `verified: true` only when every check passes, and sets `actualSourceAcceptance: true` only when `verified === true` AND `--source-kind retained`. Synthetic rehearsals always report `sourceKind: "synthetic"` and `actualSourceAcceptance: false`.
+
+## Recovery, Retry, and Restore Runbook
+
+1. **Preserve evidence by default:** Failed runs roll back the failing step transaction, leave the source database untouched, and update `importmanifests.status = 'failed'` with `provenance.failedStep`, `failureCode`, and `failureMessage`.
+2. **Idempotent rerun / resume:** Re-running `pg:import --mode rehearsal` with the **identical** immutable snapshot reuses existing `LegacyMap` target UUIDs (verifying `recordHash` equality) and finishes remaining steps without duplicating rows, visits, redemptions, or reward events.
+3. **Competing runs & killed workers:** An active PostgreSQL advisory lock (`pg_try_advisory_lock`) and manifest lease (`provenance.leaseExpiresAt`) reject competing workers (`CONCURRENT_IMPORT_ACTIVE` / `ACTIVE_IMPORT_LEASE`). After a worker crash, once the advisory lock disconnects and the lease expires, a recovery run resumes deterministically.
+4. **Changed source snapshot:** If the source digest changes (`SOURCE_SNAPSHOT_CHANGED`), reuse of the destination is blocked. Provision a fresh owned PostgreSQL schema, run `pg:efc migrate`, and import the new immutable snapshot cleanly.
+5. **Owned-row cleanup:** On a rehearsal schema, `cleanupImportOwnedRows(targetUrl, sourceId)` deletes only rows mapped to `sourceId` in reverse FK order while preserving seeded content (`seed_key IS NOT NULL`). It refuses cleanup if no manifest for `sourceId` exists and never drops any database.
+
+## Phase 3 Cutover Handoff
+
+Before Phase 3 migrates runtime application endpoints onto PostgreSQL:
+- Complete the Plan `02-06` retained-source rehearsal (or record explicit operator authorization/blockers in `docs/postgresql-rehearsal-report.md`).
+- Retain `legacymaps` for Phase 3 opaque-ID compatibility adapters where legacy 24-hex identifiers may appear in client bookmarks or tokens.
+- Keep `sourcearchives` and `milestoneobservations` read-only for audit traceability; never synthesize wallet credits from profile milestone observations.
