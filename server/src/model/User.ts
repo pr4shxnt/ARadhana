@@ -28,12 +28,9 @@ export const User = defineModel<UserDocument>("User", {
   role: { type: "string", required: true, default: "user" },
   milestones: {
     type: "array",
-    items: {
-      type: "object",
-      properties: {
-        name: { type: "string", required: true },
-        earned_at: { type: "string", required: true },
-      },
+    of: {
+      name: { type: "string", required: true },
+      earned_at: { type: "string", required: true },
     },
     default: [],
   },

@@ -1,0 +1,5 @@
+[
+  {"code":1,"meaning":"PERMISSION_DENIED"},
+  {"code":2,"meaning":"POSITION_UNAVAILABLE"},
+  {"code":3,"meaning":"TIMEOUT"}
+]

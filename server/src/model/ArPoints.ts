@@ -27,15 +27,12 @@ export const ArPoints = defineModel<ArPointsDocument>("ArPoints", {
   total: { type: "number", required: true, default: 0 },
   entries: {
     type: "array",
-    items: {
-      type: "object",
-      properties: {
-        source: { type: "string", required: true },
-        ref_id: { type: "string", required: true },
-        label: { type: "string", required: true },
-        points: { type: "number", required: true },
-        earned_at: { type: "string", required: true },
-      },
+    of: {
+      source: { type: "string", required: true },
+      ref_id: { type: "string", required: true },
+      label: { type: "string", required: true },
+      points: { type: "number", required: true },
+      earned_at: { type: "string", required: true },
     },
     default: [],
   },

@@ -1,0 +1,1208 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-10",
+  "classifications": [
+    "implemented-and-tested",
+    "implemented-but-unverified",
+    "placeholder",
+    "external-device-pending"
+  ],
+  "apiEndpoints": [
+    {
+      "id": "api-admin-admins-id-get",
+      "routeOrAction": "/admin/admins/:id",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/admins/[id].ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and echoes { admin: { id } } with no database read.",
+      "knownLimitations": "Scaffold endpoint; no persistence or Admin model lookup."
+    },
+    {
+      "id": "api-admin-admins-id-put",
+      "routeOrAction": "/admin/admins/:id",
+      "method": "PUT",
+      "sourcePath": "server/src/api/admin/admins/[id].ts",
+      "symbol": "PUT",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and echoes request body with no database write.",
+      "knownLimitations": "Scaffold endpoint; returns 200 without modifying Admin records."
+    },
+    {
+      "id": "api-admin-admins-id-delete",
+      "routeOrAction": "/admin/admins/:id",
+      "method": "DELETE",
+      "sourcePath": "server/src/api/admin/admins/[id].ts",
+      "symbol": "DELETE",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns a deleted message with no database write.",
+      "knownLimitations": "Scaffold endpoint; does not delete any admin account."
+    },
+    {
+      "id": "api-admin-admins-get",
+      "routeOrAction": "/admin/admins",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/admins/index.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns hardcoded empty { admins: [], total: 0 }.",
+      "knownLimitations": "Scaffold endpoint; does not query Admin records."
+    },
+    {
+      "id": "api-admin-admins-post",
+      "routeOrAction": "/admin/admins",
+      "method": "POST",
+      "sourcePath": "server/src/api/admin/admins/index.ts",
+      "symbol": "POST",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler validates name/email then returns hardcoded id 'new-id' with TODO and no database write.",
+      "knownLimitations": "Scaffold endpoint; does not persist an admin account."
+    },
+    {
+      "id": "api-admin-analytics-get",
+      "routeOrAction": "/admin/analytics",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/analytics/index.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Reads User, UserProgress and VisitingPlace collections and aggregates daily registrations, milestones, roles, status and place completion.",
+      "knownLimitations": "Performs unbounded full-collection scans in memory; not yet covered by automated HTTP tests (Phase 3 APP-03 addresses bounded relational queries)."
+    },
+    {
+      "id": "api-admin-analytics-revenue-get",
+      "routeOrAction": "/admin/analytics/revenue",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/analytics/revenue.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns hardcoded zeroed { mrr: 0, arr: 0, history: [], period }.",
+      "knownLimitations": "Scaffold endpoint; billing/revenue is out of scope."
+    },
+    {
+      "id": "api-admin-analytics-traffic-get",
+      "routeOrAction": "/admin/analytics/traffic",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/analytics/traffic.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns hardcoded zeroed { pageViews: 0, devices: {}, countries: {}, period }.",
+      "knownLimitations": "Scaffold endpoint; no traffic analytics store exists."
+    },
+    {
+      "id": "api-admin-analytics-users-get",
+      "routeOrAction": "/admin/analytics/users",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/analytics/users.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns hardcoded empty { registrations: [], activeUsers: 0, churn: 0, period }.",
+      "knownLimitations": "Scaffold endpoint; active admin dashboard uses /admin/analytics instead."
+    },
+    {
+      "id": "api-admin-dashboard-get",
+      "routeOrAction": "/admin/dashboard",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/dashboard.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Executes User.count queries for totalUsers, activeUsers and verifiedUsers behind requireAuth('admin').",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; browser admin redirect tests use controlled fixtures."
+    },
+    {
+      "id": "api-admin-roles-id-get",
+      "routeOrAction": "/admin/roles/:id",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/roles/[id].ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and echoes { role: { id } } with no database read.",
+      "knownLimitations": "Scaffold endpoint; no Role model exists."
+    },
+    {
+      "id": "api-admin-roles-id-put",
+      "routeOrAction": "/admin/roles/:id",
+      "method": "PUT",
+      "sourcePath": "server/src/api/admin/roles/[id].ts",
+      "symbol": "PUT",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and echoes request body with no database write.",
+      "knownLimitations": "Scaffold endpoint; no Role model exists."
+    },
+    {
+      "id": "api-admin-roles-id-delete",
+      "routeOrAction": "/admin/roles/:id",
+      "method": "DELETE",
+      "sourcePath": "server/src/api/admin/roles/[id].ts",
+      "symbol": "DELETE",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns a deleted message without writing to storage.",
+      "knownLimitations": "Scaffold endpoint; no Role model exists."
+    },
+    {
+      "id": "api-admin-roles-get",
+      "routeOrAction": "/admin/roles",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/roles/index.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns hardcoded empty { roles: [] }.",
+      "knownLimitations": "Scaffold endpoint; no Role model exists."
+    },
+    {
+      "id": "api-admin-roles-post",
+      "routeOrAction": "/admin/roles",
+      "method": "POST",
+      "sourcePath": "server/src/api/admin/roles/index.ts",
+      "symbol": "POST",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler validates name then returns hardcoded id 'new-id' with TODO and no database write.",
+      "knownLimitations": "Scaffold endpoint; no Role model exists."
+    },
+    {
+      "id": "api-admin-users-id-get",
+      "routeOrAction": "/admin/users/:id",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/users/[id].ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Reads User.findById(id) and strips password hash behind requireAuth('admin').",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-admin-users-id-put",
+      "routeOrAction": "/admin/users/:id",
+      "method": "PUT",
+      "sourcePath": "server/src/api/admin/users/[id].ts",
+      "symbol": "PUT",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Updates User fields (name, email, role, isActive) via User.update and strips password from response.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; passes undefined body fields directly to model update."
+    },
+    {
+      "id": "api-admin-users-id-delete",
+      "routeOrAction": "/admin/users/:id",
+      "method": "DELETE",
+      "sourcePath": "server/src/api/admin/users/[id].ts",
+      "symbol": "DELETE",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Checks User.findById(id) and deletes the user record via User.delete(id).",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; does not cascade-clean UserProgress, ArPoints or QuizAttempt records."
+    },
+    {
+      "id": "api-admin-users-id-activate-post",
+      "routeOrAction": "/admin/users/:id/activate",
+      "method": "POST",
+      "sourcePath": "server/src/api/admin/users/[id]/activate.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Updates User.update(id, { isActive: true }) behind requireAuth('admin').",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-admin-users-id-suspend-post",
+      "routeOrAction": "/admin/users/:id/suspend",
+      "method": "POST",
+      "sourcePath": "server/src/api/admin/users/[id]/suspend.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Updates User.update(id, { isActive: false }) behind requireAuth('admin') and echoes optional reason.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; reason is not persisted and existing access JWTs are not revoked."
+    },
+    {
+      "id": "api-admin-users-id-verify-post",
+      "routeOrAction": "/admin/users/:id/verify",
+      "method": "POST",
+      "sourcePath": "server/src/api/admin/users/[id]/verify.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Updates User.update(id, { isVerified: true }) behind requireAuth('admin').",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-admin-users-export-get",
+      "routeOrAction": "/admin/users/export",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/users/export.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and sends a static header-only CSV ('id,name,email,role,createdAt\\n') with zero user rows.",
+      "knownLimitations": "Scaffold endpoint; never reads User records."
+    },
+    {
+      "id": "api-admin-users-get",
+      "routeOrAction": "/admin/users",
+      "method": "GET",
+      "sourcePath": "server/src/api/admin/users/index.ts",
+      "symbol": "GET",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "real-http-mongo",
+      "rationale": "Reads User collection, strips password hashes and enforces admin-only role access.",
+      "tests": [
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "%s login and real role-protected current-user"
+        },
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "rejects missing credentials, unknown accounts, missing and malformed authentication"
+        }
+      ],
+      "knownLimitations": "Loads full User collection into memory before slicing for page/limit."
+    },
+    {
+      "id": "api-admin-users-post",
+      "routeOrAction": "/admin/users",
+      "method": "POST",
+      "sourcePath": "server/src/api/admin/users/index.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Checks email uniqueness, hashes password with bcrypt and creates User record behind requireAuth('admin').",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-auth-2fa-disable-post",
+      "routeOrAction": "/auth/2fa/disable",
+      "method": "POST",
+      "sourcePath": "server/src/api/auth/2fa/disable.ts",
+      "symbol": "POST",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Checks non-empty code then returns { message: '2FA disabled' } with TODO and no TOTP verification or database write.",
+      "knownLimitations": "Scaffold endpoint; 2FA state is not implemented."
+    },
+    {
+      "id": "api-auth-2fa-setup-get",
+      "routeOrAction": "/auth/2fa/setup",
+      "method": "GET",
+      "sourcePath": "server/src/api/auth/2fa/setup.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns literal static strings { qrCode: 'otpauth://totp/...', secret: 'BASE32SECRET' }.",
+      "knownLimitations": "Scaffold endpoint; generates no real TOTP secret and performs no storage."
+    },
+    {
+      "id": "api-auth-2fa-setup-post",
+      "routeOrAction": "/auth/2fa/setup",
+      "method": "POST",
+      "sourcePath": "server/src/api/auth/2fa/setup.ts",
+      "symbol": "POST",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Checks non-empty code then returns { message: '2FA enabled' } with TODO and no TOTP verification or database write.",
+      "knownLimitations": "Scaffold endpoint; does not enable 2FA."
+    },
+    {
+      "id": "api-auth-2fa-verify-post",
+      "routeOrAction": "/auth/2fa/verify",
+      "method": "POST",
+      "sourcePath": "server/src/api/auth/2fa/verify.ts",
+      "symbol": "POST",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Checks non-empty code then returns { message: '2FA verified' } with TODO and no TOTP verification or auth middleware.",
+      "knownLimitations": "Scaffold endpoint; accepts any non-empty code string."
+    },
+    {
+      "id": "api-auth-change-password-post",
+      "routeOrAction": "/auth/change-password",
+      "method": "POST",
+      "sourcePath": "server/src/api/auth/change-password.ts",
+      "symbol": "POST",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Checks non-empty oldPassword/newPassword then returns 200 { message: 'Password changed successfully' } with TODO without verifying old password or writing to storage.",
+      "knownLimitations": "Scaffold endpoint; reports success without changing any password."
+    },
+    {
+      "id": "api-auth-forgot-password-post",
+      "routeOrAction": "/auth/forgot-password",
+      "method": "POST",
+      "sourcePath": "server/src/api/auth/forgot-password.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Generates a 32-byte hex reset token with 1-hour expiry, writes it to User/Admin and enqueues a SendEmail BullMQ task.",
+      "knownLimitations": "Not covered by real HTTP baseline tests; requires Redis/BullMQ queue and SMTP delivery."
+    },
+    {
+      "id": "api-auth-login-post",
+      "routeOrAction": "/auth/login",
+      "method": "POST",
+      "sourcePath": "server/src/api/auth/login.ts",
+      "symbol": "POST",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "real-http-mongo",
+      "rationale": "Verifies bcrypt password against Admin or User, rejects inactive accounts, sets HttpOnly access/refresh cookies and persists refresh token + expiry.",
+      "tests": [
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "real login sets cookies, persists refresh, and authenticates current-user"
+        },
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "%s login and real role-protected current-user"
+        },
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "%s rejects incorrect passwords and suspended accounts"
+        },
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "rejects missing credentials, unknown accounts, missing and malformed authentication"
+        }
+      ],
+      "knownLimitations": "Stores one single-device refreshToken field on User/Admin; separate Admin and User collections can share an email with Admin checked first."
+    },
+    {
+      "id": "api-auth-logout-post",
+      "routeOrAction": "/auth/logout",
+      "method": "POST",
+      "sourcePath": "server/src/api/auth/logout.ts",
+      "symbol": "POST",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "real-http-mongo",
+      "rationale": "Clears efc_token and efc_refresh_token browser cookies via clearAuthCookies(res).",
+      "tests": [
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "missing refresh rejects and logout clears the browser contract without server revocation claims"
+        }
+      ],
+      "knownLimitations": "Does not revoke server-side state: a copied access JWT still authenticates until expiry and the persisted refreshToken remains intact on the account record."
+    },
+    {
+      "id": "api-auth-me-get",
+      "routeOrAction": "/auth/me",
+      "method": "GET",
+      "sourcePath": "server/src/api/auth/me.ts",
+      "symbol": "GET",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "real-http-mongo",
+      "rationale": "Returns authenticated JWT claims { user } after requireAuth('user', 'admin') verification.",
+      "tests": [
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "real login sets cookies, persists refresh, and authenticates current-user"
+        },
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "%s login and real role-protected current-user"
+        },
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "rejects missing credentials, unknown accounts, missing and malformed authentication"
+        }
+      ],
+      "knownLimitations": "Returns JWT claims directly without re-checking live isActive status in the database."
+    },
+    {
+      "id": "api-auth-refresh-post",
+      "routeOrAction": "/auth/refresh",
+      "method": "POST",
+      "sourcePath": "server/src/api/auth/refresh.ts",
+      "symbol": "POST",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "real-http-mongo",
+      "rationale": "Validates refresh token from cookie or request body, checks expiry, rotates refreshToken in User/Admin and re-issues access and refresh cookies.",
+      "tests": [
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "%s refresh rotates persistence, rejects replay and retains body token variant"
+        },
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "%s expired refresh rejects without rotation"
+        },
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "missing refresh rejects and logout clears the browser contract without server revocation claims"
+        }
+      ],
+      "knownLimitations": "Does not re-check isActive on refresh; single refreshToken field rotates without family-based concurrent-use detection."
+    },
+    {
+      "id": "api-auth-register-post",
+      "routeOrAction": "/auth/register",
+      "method": "POST",
+      "sourcePath": "server/src/api/auth/register.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Validates required fields, rejects duplicate User email, hashes password with bcrypt, creates User and enqueues a SendEmail BullMQ job.",
+      "knownLimitations": "Not covered by real HTTP baseline tests because enqueue('SendEmail') requires Redis/BullMQ; does not check Admin collection for duplicate email."
+    },
+    {
+      "id": "api-auth-reset-password-post",
+      "routeOrAction": "/auth/reset-password",
+      "method": "POST",
+      "sourcePath": "server/src/api/auth/reset-password.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Looks up resetToken on User/Admin, verifies resetTokenExpiry, hashes new password with bcrypt and clears resetToken.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; leaves resetTokenExpiry set and does not revoke existing refreshToken."
+    },
+    {
+      "id": "api-auth-sessions-id-delete",
+      "routeOrAction": "/auth/sessions/:id",
+      "method": "DELETE",
+      "sourcePath": "server/src/api/auth/sessions/[id].ts",
+      "symbol": "DELETE",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns { message: 'Session <id> revoked' } without revoking any session or token.",
+      "knownLimitations": "Scaffold endpoint; no session store exists."
+    },
+    {
+      "id": "api-auth-sessions-get",
+      "routeOrAction": "/auth/sessions",
+      "method": "GET",
+      "sourcePath": "server/src/api/auth/sessions/index.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns hardcoded empty { sessions: [] }.",
+      "knownLimitations": "Scaffold endpoint; no session store exists."
+    },
+    {
+      "id": "api-auth-verify-email-get",
+      "routeOrAction": "/auth/verify-email",
+      "method": "GET",
+      "sourcePath": "server/src/api/auth/verify-email.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Looks up User by verifyToken and sets isVerified: true while clearing verifyToken.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; verification tokens have no expiry."
+    },
+    {
+      "id": "api-auth-verify-email-post",
+      "routeOrAction": "/auth/verify-email",
+      "method": "POST",
+      "sourcePath": "server/src/api/auth/verify-email.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Generates a new verifyToken for unverified Users, updates User and enqueues SendEmail.",
+      "knownLimitations": "Not covered by real HTTP baseline tests; requires Redis/BullMQ queue."
+    },
+    {
+      "id": "api-health-get",
+      "routeOrAction": "/health",
+      "method": "GET",
+      "sourcePath": "server/src/api/health.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Returns { status: 'OK', timestamp } with no database or dependency health probe.",
+      "knownLimitations": "Not exercised in baseline HTTP suite; does not check database or Redis readiness."
+    },
+    {
+      "id": "api-user-progress-get",
+      "routeOrAction": "/user-progress",
+      "method": "GET",
+      "sourcePath": "server/src/api/user-progress/index.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Reads UserProgress.findOne for caller and visiting_place_id.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-user-progress-post",
+      "routeOrAction": "/user-progress",
+      "method": "POST",
+      "sourcePath": "server/src/api/user-progress/index.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Calls seedUserProgress(userId, visiting_place_id) to create or return route_progress.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; check-then-create lacks database uniqueness protection until Phase 2/3. Client start flow uses controlled browser fixtures."
+    },
+    {
+      "id": "api-user-progress-reset-post",
+      "routeOrAction": "/user-progress/reset",
+      "method": "POST",
+      "sourcePath": "server/src/api/user-progress/reset.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Deletes existing UserProgress for user/place and re-seeds via seedUserProgress while preserving permanent milestones and AR points ledger.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; delete-then-create is non-atomic until Phase 3."
+    },
+    {
+      "id": "api-user-progress-summary-get",
+      "routeOrAction": "/user-progress/summary",
+      "method": "GET",
+      "sourcePath": "server/src/api/user-progress/summary.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Reads User.findById and buildTripSummaries(userId) across UserProgress, VisitingPlace, VisitingRoutes and ArPoints.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; performs N+1 queries per progress record until Phase 3 APP-03."
+    },
+    {
+      "id": "api-user-account-get",
+      "routeOrAction": "/user/account",
+      "method": "GET",
+      "sourcePath": "server/src/api/user/account.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns only JWT req.user claims plus exportedAt timestamp without compiling stored user data.",
+      "knownLimitations": "Scaffold endpoint; no personal data export is generated."
+    },
+    {
+      "id": "api-user-account-delete",
+      "routeOrAction": "/user/account",
+      "method": "DELETE",
+      "sourcePath": "server/src/api/user/account.ts",
+      "symbol": "DELETE",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Checks non-empty password then returns { message: 'Account scheduled for deletion' } with TODO without verifying password or deleting data.",
+      "knownLimitations": "Scaffold endpoint; performs no account deletion."
+    },
+    {
+      "id": "api-user-activity-get",
+      "routeOrAction": "/user/activity",
+      "method": "GET",
+      "sourcePath": "server/src/api/user/activity.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns hardcoded empty { activities: [], total: 0, page, limit }.",
+      "knownLimitations": "Scaffold endpoint; no activity log exists."
+    },
+    {
+      "id": "api-user-avatar-post",
+      "routeOrAction": "/user/avatar",
+      "method": "POST",
+      "sourcePath": "server/src/api/user/avatar.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Validates http(s) URL string and updates User.update(id, { avatar: url }) for role 'user'.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; current client profile UI updates avatar through PUT /user/profile instead."
+    },
+    {
+      "id": "api-user-avatar-delete",
+      "routeOrAction": "/user/avatar",
+      "method": "DELETE",
+      "sourcePath": "server/src/api/user/avatar.ts",
+      "symbol": "DELETE",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Clears User avatar via User.update(id, { avatar: '' }) for role 'user'.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-user-dashboard-get",
+      "routeOrAction": "/user/dashboard",
+      "method": "GET",
+      "sourcePath": "server/src/api/user/dashboard.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns hardcoded empty { stats: {}, recentActivity: [], quickActions: [] }.",
+      "knownLimitations": "Scaffold endpoint; active client DashboardPage uses /user-progress/summary and /user/points instead."
+    },
+    {
+      "id": "api-user-points-get",
+      "routeOrAction": "/user/points",
+      "method": "GET",
+      "sourcePath": "server/src/api/user/points.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Calls getOrCreateLedger(userId), sorts entries newest-first and returns private balance, entries and REWARDS catalog.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-user-points-redeem-post",
+      "routeOrAction": "/user/points/redeem",
+      "method": "POST",
+      "sourcePath": "server/src/api/user/points/redeem.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Looks up reward in REWARDS and deducts balance via spendPoints(userId, reward).",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; read-modify-write balance check is vulnerable to concurrent overspend and lacks idempotency keys until Phase 3 TXN-03."
+    },
+    {
+      "id": "api-user-profile-get",
+      "routeOrAction": "/user/profile",
+      "method": "GET",
+      "sourcePath": "server/src/api/user/profile.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Reads User or Admin by caller ID and returns document without password.",
+      "knownLimitations": "Real HTTP persistence is not yet tested in server/tests/baseline.test.ts; browser ProfilePage behavior is tested against controlled fixtures."
+    },
+    {
+      "id": "api-user-profile-put",
+      "routeOrAction": "/user/profile",
+      "method": "PUT",
+      "sourcePath": "server/src/api/user/profile.ts",
+      "symbol": "PUT",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Validates avatar type and updates name, email and avatar on User or Admin.",
+      "knownLimitations": "Real HTTP persistence is not yet tested in server/tests/baseline.test.ts; does not check duplicate email conflicts or re-issue JWT when email changes."
+    },
+    {
+      "id": "api-user-settings-get",
+      "routeOrAction": "/user/settings",
+      "method": "GET",
+      "sourcePath": "server/src/api/user/settings.ts",
+      "symbol": "GET",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and returns hardcoded defaults { notifications: true, language: 'en', theme: 'system', privacy: 'public' }.",
+      "knownLimitations": "Scaffold endpoint; client SettingsPage stores dark mode and notification toggle in localStorage only."
+    },
+    {
+      "id": "api-user-settings-put",
+      "routeOrAction": "/user/settings",
+      "method": "PUT",
+      "sourcePath": "server/src/api/user/settings.ts",
+      "symbol": "PUT",
+      "classification": "placeholder",
+      "evidenceScope": "source-only",
+      "rationale": "Handler contains TODO and echoes settings payload with no database write.",
+      "knownLimitations": "Scaffold endpoint; changes are not persisted."
+    },
+    {
+      "id": "api-users-id-get",
+      "routeOrAction": "/users/:id",
+      "method": "GET",
+      "sourcePath": "server/src/api/users/[id].ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Reads active User profile and buildTripSummaries(user.id), omitting email and private AR points.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-users-leaderboard-get",
+      "routeOrAction": "/users/leaderboard",
+      "method": "GET",
+      "sourcePath": "server/src/api/users/leaderboard.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Computes top-20 community leaderboard sorted by milestones, places or side_quests without exposing AR points.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; scans full User, UserProgress and VisitingRoutes collections in memory until Phase 3 APP-03."
+    },
+    {
+      "id": "api-users-search-get",
+      "routeOrAction": "/users/search",
+      "method": "GET",
+      "sourcePath": "server/src/api/users/search.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Validates minimum 2-character query and filters active Users by name or email substring up to 20 results.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; loads full User collection into memory and matches against email without returning it."
+    },
+    {
+      "id": "api-visiting-places-id-get",
+      "routeOrAction": "/visiting-places/:id",
+      "method": "GET",
+      "sourcePath": "server/src/api/visiting-places/[id].ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Reads VisitingPlace.findById(req.params.id) behind requireAuth('admin').",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-visiting-places-id-put",
+      "routeOrAction": "/visiting-places/:id",
+      "method": "PUT",
+      "sourcePath": "server/src/api/visiting-places/[id].ts",
+      "symbol": "PUT",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Validates positive visit_threshold_meters and updates VisitingPlace behind requireAuth('admin').",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; lat/long remain unvalidated strings until Phase 2 DB-04."
+    },
+    {
+      "id": "api-visiting-places-id-delete",
+      "routeOrAction": "/visiting-places/:id",
+      "method": "DELETE",
+      "sourcePath": "server/src/api/visiting-places/[id].ts",
+      "symbol": "DELETE",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Deletes associated VisitingRoutes, UserProgress and VisitingPlace records behind requireAuth('admin').",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; multi-collection delete is non-transactional and does not remove Quiz/QuizAttempt records."
+    },
+    {
+      "id": "api-visiting-places-id-quiz-attempt-post",
+      "routeOrAction": "/visiting-places/:id/quiz/attempt",
+      "method": "POST",
+      "sourcePath": "server/src/api/visiting-places/[id]/quiz/attempt.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Checks place completion, grades submitted option indexes, awards AR points via awardPoints and writes QuizAttempt.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; non-atomic write and read-modify-write idempotency check are vulnerable to duplicate concurrent submissions until Phase 3 TXN-02."
+    },
+    {
+      "id": "api-visiting-places-id-quiz-get",
+      "routeOrAction": "/visiting-places/:id/quiz",
+      "method": "GET",
+      "sourcePath": "server/src/api/visiting-places/[id]/quiz/index.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Returns locked state until place completion (or admin preview), strips correct_index prior to attempt and returns review after attempt.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-visiting-places-id-quiz-put",
+      "routeOrAction": "/visiting-places/:id/quiz",
+      "method": "PUT",
+      "sourcePath": "server/src/api/visiting-places/[id]/quiz/index.ts",
+      "symbol": "PUT",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Validates 5 questions with valid options/correct_index and upserts Quiz for admin role.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-visiting-places-get",
+      "routeOrAction": "/visiting-places",
+      "method": "GET",
+      "sourcePath": "server/src/api/visiting-places/index.ts",
+      "symbol": "GET",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "real-http-mongo",
+      "rationale": "Returns all VisitingPlace DTOs with opaque string IDs behind requireAuth('user', 'admin').",
+      "tests": [
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "places retain DTOs, routes filter/order numerically, and denied content writes leave counts unchanged"
+        },
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "rejects missing credentials, unknown accounts, missing and malformed authentication"
+        }
+      ],
+      "knownLimitations": "Returns string coordinates and unpaginated list."
+    },
+    {
+      "id": "api-visiting-places-post",
+      "routeOrAction": "/visiting-places",
+      "method": "POST",
+      "sourcePath": "server/src/api/visiting-places/index.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "real-http-mongo",
+      "rationale": "Checks admin role, required fields and positive visit_threshold_meters before calling VisitingPlace.create.",
+      "knownLimitations": "Unauthenticated 401 and non-admin 403 denial with unchanged counts are verified in server/tests/baseline.test.ts; admin 201 creation and coordinate validation are not yet HTTP-tested."
+    },
+    {
+      "id": "api-visiting-routes-id-get",
+      "routeOrAction": "/visiting-routes/:id",
+      "method": "GET",
+      "sourcePath": "server/src/api/visiting-routes/[id].ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Reads VisitingRoutes.findById(req.params.id) behind requireAuth('user', 'admin').",
+      "knownLimitations": "Not yet covered by real HTTP contract tests."
+    },
+    {
+      "id": "api-visiting-routes-id-put",
+      "routeOrAction": "/visiting-routes/:id",
+      "method": "PUT",
+      "sourcePath": "server/src/api/visiting-routes/[id].ts",
+      "symbol": "PUT",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Checks admin role and updates VisitingRoutes record via VisitingRoutes.update.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; coordinates and waypoint index uniqueness are not enforced."
+    },
+    {
+      "id": "api-visiting-routes-id-delete",
+      "routeOrAction": "/visiting-routes/:id",
+      "method": "DELETE",
+      "sourcePath": "server/src/api/visiting-routes/[id].ts",
+      "symbol": "DELETE",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Checks admin role, verifies existence and deletes route via VisitingRoutes.delete.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; does not reconcile existing UserProgress entries referencing the deleted route."
+    },
+    {
+      "id": "api-visiting-routes-bulk-post",
+      "routeOrAction": "/visiting-routes/bulk",
+      "method": "POST",
+      "sourcePath": "server/src/api/visiting-routes/bulk.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Validates visiting_place_id and points array, verifies place exists and creates each waypoint sequentially behind requireAuth('admin').",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; partial failure leaves previously created waypoints persisted."
+    },
+    {
+      "id": "api-visiting-routes-get",
+      "routeOrAction": "/visiting-routes",
+      "method": "GET",
+      "sourcePath": "server/src/api/visiting-routes/index.ts",
+      "symbol": "GET",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "real-http-mongo",
+      "rationale": "Requires string visiting_place_id query parameter, filters VisitingRoutes and sorts numerically by index.",
+      "tests": [
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "places retain DTOs, routes filter/order numerically, and denied content writes leave counts unchanged"
+        },
+        {
+          "file": "server/tests/baseline.test.ts",
+          "testName": "rejects missing credentials, unknown accounts, missing and malformed authentication"
+        }
+      ],
+      "knownLimitations": "Sorts in application memory; coordinates remain strings until Phase 2 DB-04."
+    },
+    {
+      "id": "api-visiting-routes-post",
+      "routeOrAction": "/visiting-routes",
+      "method": "POST",
+      "sourcePath": "server/src/api/visiting-routes/index.ts",
+      "symbol": "POST",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "real-http-mongo",
+      "rationale": "Checks admin role and required waypoint fields before calling VisitingRoutes.create.",
+      "knownLimitations": "Unauthenticated 401 and non-admin 403 denial with unchanged counts are verified in server/tests/baseline.test.ts; admin 201 creation and duplicate-index enforcement are not yet HTTP-tested."
+    },
+    {
+      "id": "api-ws-ticket-get",
+      "routeOrAction": "/ws/ticket",
+      "method": "GET",
+      "sourcePath": "server/src/api/ws/ticket.ts",
+      "symbol": "GET",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Signs a 60-second HS256 JWT with purpose 'ws-ticket' for authenticated users/admins.",
+      "knownLimitations": "Not yet covered by real HTTP contract tests; client browser sensor tests supply a synthetic ticket over controlled loopback routing."
+    },
+    {
+      "id": "ws-pathfinder",
+      "routeOrAction": "/ws/pathfinder",
+      "method": "WS",
+      "sourcePath": "server/src/ws/pathfinder.ts",
+      "symbol": "attachPathfinderWebSocketServer",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Verifies ws-ticket JWT and visiting place on HTTP upgrade, handles location and confirm_visit JSON frames via evaluateProximity and confirmVisit.",
+      "knownLimitations": "Not exercised against a live server process in Phase 1; keeps connection-local lastLocation with no sample timestamp, accuracy, freshness or serialization guard, and confirmVisit performs non-atomic reward/progress updates (Phase 3 TXN-01 and Phase 4 GPS-04 scope)."
+    }
+  ],
+  "uiActions": [
+    {
+      "id": "ui-auth-login-submit",
+      "routeOrAction": "/login — Sign in form",
+      "sourcePath": "client/src/components/LoginComponent.tsx",
+      "symbol": "LoginComponent",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "controlled-browser",
+      "rationale": "Submits credentials to POST /auth/login, surfaces API errors and navigates to /dashboard on success.",
+      "tests": [
+        {
+          "file": "client/tests/baseline.spec.ts",
+          "testName": "auth login form ${succeeds ? 'navigates on success' : 'shows rejected credentials'}"
+        }
+      ],
+      "knownLimitations": "Browser test uses controlled loopback HTTP fixtures; real server bcrypt/cookie login is verified independently in server/tests/baseline.test.ts."
+    },
+    {
+      "id": "ui-auth-refresh-retry",
+      "routeOrAction": "Global RTK Query 401 refresh and single retry",
+      "sourcePath": "client/src/store/api/baseQuery.ts",
+      "symbol": "baseQueryWithReauth",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "controlled-browser",
+      "rationale": "Intercepts 401 responses, posts POST /auth/refresh once, retries the original request on success or redirects to /login without looping on failure.",
+      "tests": [
+        {
+          "file": "client/tests/baseline.spec.ts",
+          "testName": "auth tracer ${refreshSucceeds ? 'retries once and renders protected page' : 'failed refresh redirects without a retry loop'}"
+        }
+      ],
+      "knownLimitations": "Browser test uses controlled network fixtures; concurrent multi-request refresh mutex behavior is not tested."
+    },
+    {
+      "id": "ui-auth-role-routing",
+      "routeOrAction": "ProtectedRoute role guards (/admin/* vs user routes)",
+      "sourcePath": "client/src/components/ProtectedRoute.tsx",
+      "symbol": "ProtectedRoute",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "controlled-browser",
+      "rationale": "Redirects standard users away from admin routes to /dashboard and redirects admins away from user-only routes to /admin.",
+      "tests": [
+        {
+          "file": "client/tests/baseline.spec.ts",
+          "testName": "auth ${role} is redirected away from the other role's route"
+        }
+      ],
+      "knownLimitations": "Controlled-network browser check; server-side role enforcement is verified separately in server/tests/baseline.test.ts."
+    },
+    {
+      "id": "ui-auth-register-submit",
+      "routeOrAction": "/register — Create account form",
+      "sourcePath": "client/src/pages/RegisterPage.tsx",
+      "symbol": "RegisterPage",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Submits name, email and password to POST /auth/register and redirects to /login after confirmation.",
+      "knownLimitations": "Not covered by automated browser or server tests; backend registration enqueues SendEmail on Redis/BullMQ."
+    },
+    {
+      "id": "ui-dashboard-overview",
+      "routeOrAction": "/dashboard — Home progress, points and quick links",
+      "sourcePath": "client/src/pages/DashboardPage.tsx",
+      "symbol": "DashboardPage",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Displays user summary, AR points balance and trip cards with navigation to /explore and /quiz/:placeId.",
+      "knownLimitations": "Rendered as post-login landing page in controlled auth tests; populated trip cards and quiz launch actions are not asserted."
+    },
+    {
+      "id": "ui-profile-edit-save",
+      "routeOrAction": "/profile — Edit profile modal, draft preservation and save",
+      "sourcePath": "client/src/pages/ProfilePage.tsx",
+      "symbol": "ProfilePage",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "controlled-browser",
+      "rationale": "Initializes edit draft on modal open, preserves unsaved input through refetch after failed save, resets on cancel/reopen and saves via PUT /user/profile.",
+      "tests": [
+        {
+          "file": "client/tests/baseline.spec.ts",
+          "testName": "profile preserves draft through failed save refetch, cancel/reopen resets, then saves and signs out"
+        }
+      ],
+      "knownLimitations": "Controlled-network browser test; avatar picker selection against external cartoon-avatar URLs is not exercised."
+    },
+    {
+      "id": "ui-profile-signout",
+      "routeOrAction": "/profile — Sign out confirmation",
+      "sourcePath": "client/src/pages/ProfilePage.tsx",
+      "symbol": "ProfilePage",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "controlled-browser",
+      "rationale": "Opens sign-out confirmation modal, calls POST /auth/logout and navigates to /login.",
+      "tests": [
+        {
+          "file": "client/tests/baseline.spec.ts",
+          "testName": "profile preserves draft through failed save refetch, cancel/reopen resets, then saves and signs out"
+        }
+      ],
+      "knownLimitations": "Backend logout clears browser cookies without revoking copied JWTs or stored refresh tokens."
+    },
+    {
+      "id": "ui-settings-preferences",
+      "routeOrAction": "/settings — Dark mode, notifications toggle and privacy link",
+      "sourcePath": "client/src/pages/SettingsPage.tsx",
+      "symbol": "SettingsPage",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Persists dark mode class and notification toggle strictly to browser localStorage and links to /privacy-policy.",
+      "knownLimitations": "Does not call placeholder /user/settings API; notifications toggle is localStorage-only and does not control any push or checkpoint alert mechanism."
+    },
+    {
+      "id": "ui-privacy-policy-view",
+      "routeOrAction": "/privacy-policy — Static privacy policy view",
+      "sourcePath": "client/src/pages/PrivacyPolicyPage.tsx",
+      "symbol": "PrivacyPolicyPage",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Renders static policy disclosures and back navigation.",
+      "knownLimitations": "No automated route rendering check."
+    },
+    {
+      "id": "ui-explore-pathfinder-synthetic",
+      "routeOrAction": "/explore — Pathfinder synthetic sensor replay, error injection and teardown lifecycle",
+      "sourcePath": "client/src/pages/PathfinderPage.tsx",
+      "symbol": "PathfinderPage",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "controlled-browser",
+      "rationale": "Exercises real /explore start, compass permission gates, timestamped GPS/orientation trace replay, HUD fallback, controlled AR video follow RAF, GPS error callbacks and full session teardown/late-callback disposal.",
+      "tests": [
+        {
+          "file": "client/tests/sensors.spec.ts",
+          "testName": "sensor tracer repeats timestamped GPS and heading observations in fresh contexts"
+        },
+        {
+          "file": "client/tests/sensors.spec.ts",
+          "testName": "sensor tracer controlled scene executes real video follow RAF"
+        },
+        {
+          "file": "client/tests/sensors.spec.ts",
+          "testName": "sensor lifecycle retired callbacks cannot resurrect a stopped session"
+        },
+        {
+          "file": "client/tests/sensors.spec.ts",
+          "testName": "sensor lifecycle three video sessions release handles and media tracks"
+        },
+        {
+          "file": "client/tests/sensors.spec.ts",
+          "testName": "sensor GPS denied unavailable timeout inject and recover without invented feedback"
+        },
+        {
+          "file": "client/tests/sensors.spec.ts",
+          "testName": "sensor media rejection retains tap fallback and pending model load is disposed"
+        }
+      ],
+      "knownLimitations": "GPS error callback logs/ignores errors with no visible UI feedback; fullscreen model3d gesture layer sits at z-40 over the z-20 End navigation header; outgoing WS location frames omit sample timestamps; desktop synthetic tests do not establish physical-phone tracking accuracy."
+    },
+    {
+      "id": "ui-explore-pathfinder-physical-ar",
+      "routeOrAction": "/explore — Physical-device GPS accuracy, held-phone compass and AR camera overlay",
+      "sourcePath": "client/src/pages/PathfinderPage.tsx",
+      "symbol": "PathfinderPage",
+      "classification": "external-device-pending",
+      "evidenceScope": "physical-device-pending",
+      "rationale": "Real outdoor GPS drift/accuracy, handheld tilt/rotation compass stability, WebRTC camera stream performance and A-Frame/AR.js rendering require physical Android and iPhone trials.",
+      "knownLimitations": "No physical-device measurements completed in Phase 1; deferred to Phase 4-6 field validation."
+    },
+    {
+      "id": "ui-explore-demo-mode",
+      "routeOrAction": "/explore — Demo Mode destination picker and simulated arrivals",
+      "sourcePath": "client/src/pages/PathfinderPage.tsx",
+      "symbol": "startDemoForPlace",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Loads route waypoints via GET /visiting-routes and steps through simulated arrivals without GPS.",
+      "knownLimitations": "Not covered by automated tests; developer tool only and cannot substitute for physical-device validation."
+    },
+    {
+      "id": "ui-explore-revisit-reset",
+      "routeOrAction": "/explore — Revisit completed place",
+      "sourcePath": "client/src/pages/PathfinderPage.tsx",
+      "symbol": "revisit",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Calls POST /user-progress/reset before starting a fresh navigation session for a completed place.",
+      "knownLimitations": "Not covered by automated browser or server tests."
+    },
+    {
+      "id": "ui-quiz-attempt",
+      "routeOrAction": "/quiz/:placeId — Post-completion heritage quiz",
+      "sourcePath": "client/src/pages/QuizPage.tsx",
+      "symbol": "QuizPage",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Fetches GET /visiting-places/:id/quiz and submits one-time answers via POST /visiting-places/:id/quiz/attempt.",
+      "knownLimitations": "Not covered by automated browser or server tests."
+    },
+    {
+      "id": "ui-redeem-reward",
+      "routeOrAction": "/redeem — AR points ledger and reward redemption",
+      "sourcePath": "client/src/pages/RedeemPage.tsx",
+      "symbol": "RedeemPage",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Displays balance/ledger from GET /user/points and submits redemption confirmation to POST /user/points/redeem.",
+      "knownLimitations": "Not covered by automated browser or server tests; redemption has no idempotency key until Phase 3 TXN-03."
+    },
+    {
+      "id": "ui-people-search-leaderboard",
+      "routeOrAction": "/people — Community member search and leaderboard",
+      "sourcePath": "client/src/pages/PeoplePage.tsx",
+      "symbol": "PeoplePage",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Queries GET /users/search when query >= 2 chars and GET /users/leaderboard otherwise; links to /people/:id.",
+      "knownLimitations": "Not covered by automated browser or server tests."
+    },
+    {
+      "id": "ui-public-profile-view",
+      "routeOrAction": "/people/:id — Member public profile view",
+      "sourcePath": "client/src/pages/PublicProfilePage.tsx",
+      "symbol": "PublicProfilePage",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Loads public milestones and trip badges from GET /users/:id.",
+      "knownLimitations": "Not covered by automated browser or server tests."
+    },
+    {
+      "id": "ui-admin-dashboard-view",
+      "routeOrAction": "/admin — Admin stats, trends and trip completion overview",
+      "sourcePath": "client/src/pages/admin/AdminDashboardPage.tsx",
+      "symbol": "AdminDashboardPage",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Queries GET /admin/dashboard and GET /admin/analytics and links to /admin/users.",
+      "knownLimitations": "Rendered as admin redirect target in controlled browser tests; charts and metrics are not asserted against real data."
+    },
+    {
+      "id": "ui-admin-users-manage",
+      "routeOrAction": "/admin/users — List, search, verify, suspend, activate, role-toggle and delete users",
+      "sourcePath": "client/src/pages/admin/AdminUsersPage.tsx",
+      "symbol": "AdminUsersPage",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Calls GET /admin/users and invokes verify, suspend, activate, PUT /admin/users/:id and DELETE /admin/users/:id mutations.",
+      "knownLimitations": "Not covered by automated browser tests; placeholder endpoints (/admin/users/export, /admin/admins, /admin/roles) have no UI wiring."
+    },
+    {
+      "id": "ui-admin-waypoint-logger-gps",
+      "routeOrAction": "/admin/waypoint-logger — GPS capability/error feedback and watch cleanup",
+      "sourcePath": "client/src/pages/admin/WaypointLoggerPage.tsx",
+      "symbol": "WaypointLoggerPage",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "controlled-browser",
+      "rationale": "Surfaces unsupported geolocation and GPS callback errors visibly and clears owned geolocation watches on navigation unmount.",
+      "tests": [
+        {
+          "file": "client/tests/baseline.spec.ts",
+          "testName": "logger unsupported geolocation retains visible feedback"
+        },
+        {
+          "file": "client/tests/baseline.spec.ts",
+          "testName": "logger callback error is visible and navigation clears every owned watch"
+        }
+      ],
+      "knownLimitations": "Place creation (POST /visiting-places) and bulk waypoint upload (POST /visiting-routes/bulk) are not yet exercised in automated tests."
+    },
+    {
+      "id": "ui-admin-signout",
+      "routeOrAction": "AppLayout — Admin dock navigation and sign-out confirmation",
+      "sourcePath": "client/src/components/AppLayout.tsx",
+      "symbol": "AppLayout",
+      "classification": "implemented-but-unverified",
+      "evidenceScope": "source-only",
+      "rationale": "Renders role-specific bottom dock navigation and admin sign-out confirmation calling POST /auth/logout.",
+      "knownLimitations": "Admin dock navigation is exercised during logger cleanup test; admin sign-out modal flow is not separately asserted."
+    }
+  ]
+}

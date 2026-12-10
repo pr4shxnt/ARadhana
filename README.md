@@ -9,7 +9,7 @@ Built for **OrchiXHack 2026** by **Team Valhalla**
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
-[![Express File Cluster](https://img.shields.io/badge/express--file--cluster-v0.3-000000)](https://www.npmjs.com/package/express-file-cluster)
+[![Express File Cluster](https://img.shields.io/badge/express--file--cluster-v0.12.1-000000)](https://www.npmjs.com/package/express-file-cluster)
 [![MongoDB](https://img.shields.io/badge/MongoDB-mongoose-47A248?logo=mongodb&logoColor=white)](https://mongoosejs.com/)
 [![BullMQ](https://img.shields.io/badge/queue-BullMQ%20%2B%20Redis-DC382D?logo=redis&logoColor=white)](https://docs.bullmq.io/)
 [![WebSocket](https://img.shields.io/badge/realtime-WebSocket-4353FF)](https://github.com/websockets/ws)
@@ -76,7 +76,7 @@ Key domains:
 
 ### Prerequisites
 
-- Node.js ≥ 18
+- Node.js 22.23.2 (`nvm use`; see `.nvmrc`)
 - MongoDB (local or Atlas)
 - Redis (for the BullMQ email task queue)
 - An SMTP account for transactional email (Gmail app password works fine for dev)
@@ -166,3 +166,7 @@ This project's entire backend runs on **[express-file-cluster (EFC)](https://www
 ## License
 
 Hackathon submission for OrchiXHack 2026 — no open-source license granted at this time. All rights reserved by Team Valhalla.
+
+### Verified baseline and migration plan
+
+See [the verified baseline](docs/verified-baseline.md) for reproducible checks, current placeholder features, and pending physical-device validation. Phase 1 is complete; the [PostgreSQL foundation plans](.planning/phases/02-postgresql-relational-foundation/02-PLAN-REVIEW.md) are reviewed but not implemented. The application still uses MongoDB. Use the installed EFC 0.12.1 `dist/docs/` as the framework API authority; `server/docs/` is historical.
