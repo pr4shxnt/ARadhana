@@ -12,7 +12,9 @@
     "seed:badge": "tsx src/scripts/seedBadge.ts",
     "seed:orchid": "tsx src/scripts/seedOrchid.ts",
     "seed:pashupati": "tsx src/scripts/seedPashupati.ts",
-    "seed:quiz": "tsx src/scripts/seedQuiz.ts"
+    "seed:quiz": "tsx src/scripts/seedQuiz.ts",
+    "test:postgres": "vitest run --config postgres/vitest.config.ts",
+    "build:postgres": "tsc -p postgres/tsconfig.json"
   },
   "dependencies": {
     "bcrypt": "^5.1.0",
@@ -21,7 +23,9 @@
     "jose": "^6.2.3",
     "mongoose": "^8.0.0",
     "nodemailer": "^6.9.0",
-    "ws": "^8.21.0"
+    "ws": "^8.21.0",
+    "pg": "8.23.1",
+    "drizzle-orm": "0.45.4"
   },
   "devDependencies": {
     "@types/bcrypt": "^5.0.0",

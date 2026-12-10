@@ -1,6 +1,7 @@
 import { ignite, getDbClient } from 'express-file-cluster';
 import type { Server } from 'node:http';
 import { foundationConfig } from '../efc.config.js';
+import { FoundationProbe } from './model/FoundationProbe.js';
 
 let server: Server | undefined;
 async function stop() {
@@ -12,10 +13,17 @@ async function stop() {
   if (typeof client.end === 'function') await client.end();
 }
 async function main() {
-  server = await ignite(foundationConfig());
+  const config = foundationConfig();
+  server = await ignite(config);
   if (!server) throw new Error('Foundation must run in one process');
+  let record: FoundationProbe | undefined;
+  if (process.env.ARADHANA_FOUNDATION_TRACER === 'true') {
+    const created = await FoundationProbe.create({ data: { latitude: 27.7172, longitude: 85.324 } });
+    record = await FoundationProbe.findUnique({ where: { id: created.id } }) ?? undefined;
+  }
   const address = server.address();
-  process.send?.({ kind: 'ready', port: typeof address === 'object' ? address?.port : undefined });
+  process.send?.({ kind: 'ready', port: typeof address === 'object' ? address?.port : undefined, record,
+    budgets: { pool: config.databasePool, tasks: config.tasks, cache: config.cache, cluster: config.cluster, autoSync: config.autoSync } });
   process.once('SIGTERM', () => { void stop().then(() => process.exit(0), () => process.exit(1)); });
   process.once('SIGINT', () => { void stop().then(() => process.exit(0), () => process.exit(1)); });
 }

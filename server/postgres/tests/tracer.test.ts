@@ -44,7 +44,7 @@ async function start(url: string | undefined, sync = true) {
     cwd, execArgv: ['--import', 'tsx'], silent: true,
     env: { PATH: process.env.PATH, NODE_ENV: 'test',
       ...(url ? { ARADHANA_FOUNDATION_POSTGRES_URL: url } : {}),
-      ARADHANA_OWNED_FIXTURE_PROBE_SYNC: String(sync) },
+      ARADHANA_OWNED_FIXTURE_PROBE_SYNC: String(sync), ARADHANA_FOUNDATION_TRACER: 'true' },
   });
   let output = '';
   child.stdout!.on('data', chunk => { output += chunk; });
