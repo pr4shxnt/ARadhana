@@ -6,7 +6,7 @@ Improve the existing heritage-tour application through six sequential phases: es
 
 ## Phases
 
-- [ ] **Phase 1: Verified baseline** — Establish reproducible checks for existing application behavior and browser sensor inputs before migration and tracking changes.
+- [x] **Phase 1: Verified baseline** — Establish reproducible checks for existing application behavior and browser sensor inputs before migration and tracking changes. (completed 2026-12-10)
 - [ ] **Phase 2: PostgreSQL relational foundation** — Provide a reproducible relational schema, migrations, safe sample seeds and a verified source-data conversion rehearsal.
 - [ ] **Phase 3: Application migration and consistent rewards** — Run retained application journeys on PostgreSQL and make progress, quiz and redemption effects atomic and retry-safe.
 - [ ] **Phase 4: Shared GPS pipeline and stable arrival** — Provide responsive local guidance from one quality-aware location source and reliable server-validated checkpoint arrival.
@@ -24,7 +24,7 @@ Improve the existing heritage-tour application through six sequential phases: es
 1. Both builds and client lint pass with the existing violations addressed.
 2. The retained auth/content/access-control baseline has automated checks, and placeholder endpoints are clearly inventoried.
 3. Recorded sensor inputs and controlled error/cleanup scenarios run repeatably without a physical phone.
-**Plans:** 4/4 plans executed; ready for Phase 1 verification.
+**Plans:** 4/4 plans complete; ready for Phase 1 verification.
 
 Plans:
 **Wave 1**
@@ -111,7 +111,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Verified baseline | 4/4 | In Progress | — |
+| 1. Verified baseline | 4/4 | Complete    | 2026-12-10 |
 | 2. PostgreSQL relational foundation | 0/TBD | Not started | — |
 | 3. Application migration and consistent rewards | 0/TBD | Not started | — |
 | 4. Shared GPS pipeline and stable arrival | 0/TBD | Not started | — |

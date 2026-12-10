@@ -1,9 +1,9 @@
 ---
 phase: "01"
 slug: "verified-baseline"
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-12-10"
 ---
 
@@ -14,14 +14,14 @@ created: "2026-12-10"
 | Property | Value |
 |----------|-------|
 | Server framework | Existing Vitest 4 and EFC 0.12.1 createTestApp, real isolated Mongo fixtures |
-| Browser framework | Planned Playwright Test against real React app, controlled API/WS/media/sensor boundaries |
-| Server configuration | Planned server/vitest.config.ts; isolated test DB configuration must fail closed before writes |
-| Browser configuration | Planned client/playwright.config.ts with local server/environment and test artifact ignores |
+| Browser framework | Playwright Test 1.64.1 against real React app, controlled API/WS/media/sensor boundaries |
+| Server configuration | server/vitest.config.ts; isolated test DB configuration must fail closed before writes |
+| Browser configuration | client/playwright.config.ts with local server/environment and test artifact ignores |
 | Quick checks | npm --prefix client run lint -- --max-warnings 0; targeted suites after their creation |
 | Full phase checks | Server build, client build, zero-warning lint, real HTTP contracts, browser auth and sensor suites |
 | Runtime budget | Measure during first execution; target bounded feedback, no watch mode or arbitrary sleeps |
 
-Commands naming new scripts/tests are future contracts, not claims that infrastructure exists today. The planner must create each script before the first task that verifies it.
+All referenced infrastructure now exists. Fresh execution evidence is recorded in 01-RECHECK.md: 17 server and 25 browser tests pass without skips, as do lint, typechecking, both builds and inventory verification.
 
 ## Sampling Rate
 
@@ -32,9 +32,9 @@ Commands naming new scripts/tests are future contracts, not claims that infrastr
 
 ## Per-Task Verification Map
 
-All commands below are planned execution contracts. Plans create the named scripts/tests before invoking them. No command below has been executed by the planner.
+The planned per-task commands below are retained as the validation contract. All named task test selections are covered by the freshly passing full suites in 01-RECHECK.md. Server selections require the explicit safe ARADHANA_TEST_MONGO_URI environment described in docs/verified-baseline.md.
 
-| Task | Requirement | Planned root-invocable automated command | Failure signal |
+| Task | Requirement | Root-invocable automated command | Failure signal |
 |------|-------------|------------------------------------------|----------------|
 | 01-01-01 | BASE-02 | `npm --prefix server run test:baseline -- --testNamePattern tracer` | Real login/current-user, safe namespace or cleanup fails; no tracer selected |
 | 01-01-02 | BASE-02 | `npm --prefix server run test:baseline` | Auth/content/role or unchanged denied-write assertion fails |
@@ -63,11 +63,11 @@ Required boundary coverage:
 
 ## Wave 0 Requirements
 
-- [ ] Server test config, HTTP listener/cookie helpers, isolated fixture database bootstrap and mandatory no-live-data guard.
-- [ ] Browser dependency/version and matching binary verified during execution; choose an official pinned release and resolve any install-time metadata issue before install.
-- [ ] Browser config, deterministic local endpoints, test artifacts excluded from lint/build where appropriate without weakening production checks.
-- [ ] Controlled API/WS/media fixtures and serializable sensor driver installed before application code.
-- [ ] Root-invocable non-watch package scripts with no passWithNoTests or silently skipped required suites.
+- [x] Server test config, HTTP listener/cookie helpers, isolated fixture database bootstrap and mandatory no-live-data guard.
+- [x] Browser dependency/version and matching binary verified during execution; choose an official pinned release and resolve any install-time metadata issue before install.
+- [x] Browser config, deterministic local endpoints, test artifacts excluded from lint/build where appropriate without weakening production checks.
+- [x] Controlled API/WS/media fixtures and serializable sensor driver installed before application code.
+- [x] Root-invocable non-watch package scripts with no passWithNoTests or silently skipped required suites.
 
 ## Manual-Only Verifications
 
@@ -84,9 +84,15 @@ No physical phone is required for this baseline. Review the feature inventory ag
 
 - [x] Each planned task has a runnable automated check with an explicit failure signal, or a concrete Wave 0 prerequisite.
 - [x] No three consecutive tasks omit an automated check.
-- [ ] All referenced test infrastructure is created before use.
-- [ ] No watch-mode flags or zero-test success paths.
+- [x] All referenced test infrastructure is created before use.
+- [x] No watch-mode flags or zero-test success paths.
 - [x] All three phase requirements are assigned to executable plans.
-- [x] Independent plan review passes; execution status remains pending.
+- [x] Independent plan review and full execution gates pass.
 
-**Approval:** Independent plan review passed on 2026-12-10. Execution and infrastructure checks remain pending; this document is not evidence that suites have run.
+**Approval:** Coverage audited inline by Codex on 2026-12-10 against all ten tasks, existing configs/tests, plan summaries and the fresh independent recheck. BASE-01 is covered by lint/build/typecheck gates plus browser regressions; BASE-02 by real HTTP/Mongo and mounted-browser contracts plus exhaustive inventory verification; BASE-03 by 16 sensor/trace/error/lifecycle cases. No missing requirement coverage was found. Human editorial UAT passed on user response "APROVED"; physical-device validation remains later-phase work.
+
+## Validation Audit
+
+| Date | Gaps found | Resolved | Escalated | Evidence |
+|---|---|---|---|---|
+| 2026-12-10 | 0 | 0 | 0 | 01-RECHECK.md; 17 server / 25 browser tests; static/build/inventory gates; 01-UAT.md |

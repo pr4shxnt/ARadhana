@@ -9,9 +9,9 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 
 ### Baseline and regression protection
 
-- [ ] **BASE-01**: Client lint and both production builds pass, including the existing 9 lint errors and 2 warnings, with reproducible documented commands.
-- [ ] **BASE-02**: Automated baseline checks exercise retained login/refresh/logout, place/route reads and role protection; the feature inventory distinguishes working flows from placeholder endpoints.
-- [ ] **BASE-03**: A deterministic test harness can replay timestamped GPS/orientation samples and control browser sensor errors and cleanup without a physical phone.
+- [x] **BASE-01**: Client lint and both production builds pass, including the existing 9 lint errors and 2 warnings, with reproducible documented commands.
+- [x] **BASE-02**: Automated baseline checks exercise retained login/refresh/logout, place/route reads and role protection; the feature inventory distinguishes working flows from placeholder endpoints.
+- [x] **BASE-03**: A deterministic test harness can replay timestamped GPS/orientation samples and control browser sensor errors and cleanup without a physical phone.
 
 ### PostgreSQL foundation and data preservation
 
@@ -83,9 +83,9 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| BASE-01 | Phase 1 | Pending |
-| BASE-02 | Phase 1 | Pending |
-| BASE-03 | Phase 1 | Pending |
+| BASE-01 | Phase 1 | Complete |
+| BASE-02 | Phase 1 | Complete |
+| BASE-03 | Phase 1 | Complete |
 | DB-01 | Phase 2 | Pending |
 | DB-02 | Phase 2 | Pending |
 | DB-03 | Phase 2 | Pending |

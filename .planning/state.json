@@ -6,7 +6,7 @@
     {
       "number": "1",
       "name": "Verified baseline",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "2",
@@ -36,8 +36,8 @@
   ],
   "next": {
     "command": "$gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 1 of 6 · 0% · executing"
+    "label": "Advance to the next step (plan phase 2)",
+    "reason": "Phase 2 of 6 — needs a plan"
   },
-  "updated_at": "2026-12-10T12:09:07.007Z"
+  "updated_at": "2026-12-10T16:44:22.815Z"
 }

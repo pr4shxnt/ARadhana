@@ -14,6 +14,8 @@ A visitor can reliably reach and confirm the correct checkpoint, see its content
 
 ### Validated
 
+- ✓ Phase 1 baseline: zero-warning lint, both builds, 17 real HTTP/Mongo tests, 25 controlled-browser tests and exhaustive feature inventory; human editorial review approved — Phase 1.
+
 - ✓ Existing React routing, RTK Query data layer and EFC file-based backend are present — code inspection.
 - ✓ EFC 0.12.1 boots with explicit configuration; server/client production builds passed in this chat.
 - ✓ Health, cookie-auth rejection, authenticated database reads and credentialed CORS passed local smoke checks.
@@ -22,7 +24,6 @@ These are implementation/baseline observations, not evidence that every existing
 
 ### Active
 
-- [ ] Establish passing lint/build and meaningful regression coverage for retained journeys.
 - [ ] Introduce a reproducible PostgreSQL environment and versioned migrations through EFC.
 - [ ] Use relational models and constraints for places, waypoints, progress, visits, quizzes, attempts, balances and reward events.
 - [ ] Preserve any existing data through an explicit, tested legacy-ID and reference mapping; provide rehearsal and rollback evidence.
@@ -49,7 +50,7 @@ These are implementation/baseline observations, not evidence that every existing
 - Current backend: EFC 0.12.1, MongoDB/Mongoose, BullMQ/Redis, cookie JWT auth and a custom ticket-authenticated WebSocket pathfinder.
 - Current frontend: React 19, Vite 8, RTK Query, Tailwind 4 and vendored A-Frame/AR.js.
 - Prior session changes remain uncommitted in setup/config/model files. Keep them intact and separate from GSD planning commits.
-- Current lint baseline: 9 errors and 2 warnings. No application tests or CI workflows were found.
+- Initial lint baseline was 9 errors and 2 warnings, with no application tests. Phase 1 resolved lint and added passing server/browser regression suites; no physical-device validation is implied.
 - Server model arrays/enums and config were corrected during the EFC update; both builds passed afterwards.
 - App and AR.js each watch location. Raw fixes travel to the server; distance/bearing depend on model queries and network responses.
 - Server ignores reported GPS accuracy and has no fix-age policy; current arrival has one threshold.
@@ -87,4 +88,4 @@ These are implementation/baseline observations, not evidence that every existing
 After each phase, update validated/active requirements, decisions, risks and the current product description. Mark a capability validated only with evidence. At milestone close, review the core value, deferred items, data-conversion status and device results; preserve the audit trail in requirements and verification documents.
 
 ---
-*Last updated: 2026-12-10 after approved brownfield initialization*
+*Last updated: 2026-12-10 after Phase 1 verification and human approval*
