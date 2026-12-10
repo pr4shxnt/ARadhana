@@ -147,9 +147,9 @@ test('tracer cli isolated migration replay, verify and drift permit normal boot 
       const tables = (await client.query('SELECT tablename FROM pg_tables WHERE schemaname=current_schema() ORDER BY tablename')).rows.map(row => row.tablename);
       expect(tables).toContain('foundationprobes');
       expect(tables).toContain('efc_migrations');
-      expect(tables.filter(table => table !== 'foundationprobes' && table !== 'efc_migrations')).toEqual([]);
+      expect(tables).toEqual(['admins', 'efc_migrations', 'foundationprobes', 'options', 'places', 'questions', 'quizes', 'roles', 'sessions', 'users', 'waypoints']);
       const migrations = await client.query('SELECT * FROM efc_migrations');
-      expect(migrations.rows).toHaveLength(1);
+      expect(migrations.rows).toHaveLength(2);
     } finally { await client.end(); }
     const processHandle = await start(fixture.url);
     const ready = await processHandle.ready;
