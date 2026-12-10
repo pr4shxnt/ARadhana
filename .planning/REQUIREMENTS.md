@@ -16,11 +16,11 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 ### PostgreSQL foundation and data preservation
 
 - [x] **DB-01**: A documented local PostgreSQL environment boots with EFC 0.12.1 using installed pg/drizzle-orm drivers, explicit database configuration and bounded connection pools.
-- [ ] **DB-02**: Target domain entities use EFC defineTable with explicit account/session ownership, typed relations and normalized visit, attempt and reward-event records.
-- [ ] **DB-03**: Database tests prove foreign keys, required fields, enum/check rules and compound uniqueness reject invalid rows, including user/place progress, user/waypoint visits, user/quiz attempts and one-time award identity.
-- [ ] **DB-04**: Places and waypoints store validated numeric latitude/longitude; waypoint order is unique within a place and invalid coordinate ranges are rejected.
-- [ ] **DB-05**: Versioned migrations recreate a clean PostgreSQL database, replay safely, verify against model definitions and report no unexpected drift; constraint validation is checked explicitly.
-- [ ] **DB-06**: PostgreSQL seed commands create the sample tours/quizzes and a configurable admin account repeatably without deleting existing progress or changing credentials unexpectedly.
+- [x] **DB-02**: Target domain entities use EFC defineTable with explicit account/session ownership, typed relations and normalized visit, attempt and reward-event records.
+- [x] **DB-03**: Database tests prove foreign keys, required fields, enum/check rules and compound uniqueness reject invalid rows, including user/place progress, user/waypoint visits, user/quiz attempts and one-time award identity.
+- [x] **DB-04**: Places and waypoints store validated numeric latitude/longitude; waypoint order is unique within a place and invalid coordinate ranges are rejected.
+- [x] **DB-05**: Versioned migrations recreate a clean PostgreSQL database, replay safely, verify against model definitions and report no unexpected drift; constraint validation is checked explicitly.
+- [x] **DB-06**: PostgreSQL seed commands create the sample tours/quizzes and a configurable admin account repeatably without deleting existing progress or changing credentials unexpectedly.
 - [ ] **DB-07**: An import rehearsal inventories source records, maps legacy IDs/references, reports duplicates/orphans, reconciles histories/counts/balances and documents recovery while preserving the source database.
 
 ### Compatible application and atomic business operations
@@ -89,7 +89,7 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 | DB-01 | Phase 2 | Complete |
 | DB-02 | Phase 2 | Complete |
 | DB-03 | Phase 2 | Complete |
-| DB-04 | Phase 2 | Pending |
+| DB-04 | Phase 2 | Complete |
 | DB-05 | Phase 2 | Complete |
 | DB-06 | Phase 2 | Complete |
 | DB-07 | Phase 2 | Pending |
