@@ -87,3 +87,7 @@ Resume file: phases/02-postgresql-relational-foundation/02-PLAN-REVIEW.md
 Next command: $gsd-execute-phase 2
 
 Execution checkpoints: choose account/session ownership before domain schema; select retained source and separate authorized target before actual-source rehearsal. DB-07 remains pending until actual reconciliation succeeds. Preserve all existing setup/EFC edits.
+
+## Shipping
+
+Phase 1 and reviewed Phase 2 planning artifacts: [PR #1](https://github.com/pr4shxnt/ARadhana/pull/1), branch `codex/verified-baseline-and-postgres-plan` into `main`. The PR also includes the required EFC 0.12.1 dependency/config/model prerequisites and recorded Node version. Exact PR checkout `fc0ecd5` passed fresh locked installs, inventory, zero-warning lint, test lint/typecheck, both builds, 17 server and 25 browser tests with no skips. Tests used an owned temporary loopback MongoDB on port 27020 and stopped it afterward. Remaining local-only edits were excluded. Phase 2 implementation remains unstarted; this PR does not signify PostgreSQL cutover or deployment.
