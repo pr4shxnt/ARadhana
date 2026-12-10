@@ -86,3 +86,9 @@ test('tracer runtime rejects absent and unsafe targets before boot', async () =>
     expect(processHandle.output()).toContain('Foundation bootstrap failed');
   }
 });
+
+test('tracer runtime repeated owned cleanup is safe', async () => {
+  const fixture = await ownedFixture();
+  await fixture.cleanup();
+  await expect(fixture.cleanup()).resolves.toBeUndefined();
+});

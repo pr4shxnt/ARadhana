@@ -1,0 +1,10 @@
+{
+  "command": "npm --prefix server run --silent test:postgres -- --testNamePattern \"tracer runtime\" --reporter=tap-flat",
+  "exitCode": 1,
+  "output": "TAP version 13\n1..3\nok 1 - tests/tracer.test.ts > tracer runtime round-trips a numeric UUID record through public ignite and closes resources # time=2208.26ms\nok 2 - tests/tracer.test.ts > tracer runtime rejects absent and unsafe targets before boot # time=4486.14ms\nnot ok 3 - tests/tracer.test.ts > tracer runtime repeated owned cleanup is safe # time=42.52ms\n    ---\n    error:\n        name: \"AssertionError\"\n        message: \"promise rejected \\\"Error: Client was closed and is not query\u2026\\\" instead of resolving\"\n    at: \"/home/niqqa/Documents/Codex/2026-12-10/doe/ARadhana/server/postgres/tests/tracer.test.ts:93:34\"\n    ...\n",
+  "targetTest": "tests/tracer.test.ts > tracer runtime repeated owned cleanup is safe",
+  "targetFile": "server/postgres/tests/tracer.test.ts",
+  "expected": "second cleanup resolves",
+  "actual": "Client was closed and is not queryable",
+  "semanticAssessment": "First owned-schema cleanup succeeds, second cleanup rejects on the closed client. Target fails at its planned idempotency assertion after successful actual PostgreSQL fixture setup."
+}
