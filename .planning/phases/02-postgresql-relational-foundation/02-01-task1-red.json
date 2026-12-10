@@ -1,0 +1,10 @@
+{
+  "command": "npm --prefix server run --silent test:postgres -- --testNamePattern tracer --reporter=tap-flat",
+  "exitCode": 1,
+  "output": "TAP version 13\n1..2\nnot ok 1 - tests/tracer.test.ts > tracer runtime round-trips a numeric UUID record through public ignite and closes resources # time=2156.25ms\n    ---\n    error:\n        name: \"AssertionError\"\n        message: \"expected undefined to be 27.7172 // Object.is equality\"\n    at: \"/home/niqqa/Documents/Codex/2026-12-10/doe/ARadhana/server/postgres/tests/tracer.test.ts:73:37\"\n    actual: \"undefined\"\n    expected: \"27.7172\"\n    ...\nok 2 - tests/tracer.test.ts > tracer runtime rejects absent and unsafe targets before boot # time=4146.22ms\n",
+  "targetTest": "tests/tracer.test.ts > tracer runtime round-trips a numeric UUID record through public ignite and closes resources",
+  "targetFile": "server/postgres/tests/tracer.test.ts",
+  "expected": "27.7172",
+  "actual": "undefined",
+  "semanticAssessment": "Target executed against an owned real PostgreSQL schema and public ignite HTTP bootstrap. Numeric record assertion fails because the round-trip has not been implemented; target discovery and safety test pass."
+}
