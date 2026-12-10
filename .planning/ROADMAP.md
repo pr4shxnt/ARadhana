@@ -92,7 +92,13 @@ Plans:
 2. Stale/inaccurate/impossible samples are handled visibly and are not used to grant completion.
 3. Network delay and reordered messages cannot regress guidance or authorize against an obsolete fix.
 4. Boundary replay demonstrates dwell/hysteresis without prompt chatter, and interruption/reconnect/session teardown cases recover cleanly.
-**Plans:** TBD — create with `$gsd-plan-phase 4`.
+**Plans:** 0/4 plans ready (planned in 4 sequential waves; executes after Phase 3).
+
+Plans:
+- [ ] 04-01-PLAN.md — Pure ENU GPS filter, local guidance and dwell/hysteresis arrival traces
+- [ ] 04-02-PLAN.md — Server WS location validation, fix-age/accuracy policy and coalesced ordering
+- [ ] 04-03-PLAN.md — Single-watch GpsSession, AR camera bridge removal of duplicate watch and recovery UI
+- [ ] 04-04-PLAN.md — GPS pipeline evidence report and full Phase 4 regression gate
 **Planning notes:** Tune filter/arrival policy using Phase 1 traces; preserve raw metadata and separate display easing from reward validation.
 
 ### Phase 5: Compass and AR stability
@@ -130,7 +136,7 @@ Plans:
 | 1. Verified baseline | 4/4 | Complete    | 2026-12-10 |
 | 2. PostgreSQL relational foundation | 5/6 | In Progress | — |
 | 3. Application migration and consistent rewards | 0/6 | Planned | — |
-| 4. Shared GPS pipeline and stable arrival | 0/TBD | Not started | — |
+| 4. Shared GPS pipeline and stable arrival | 0/4 | Planned | — |
 | 5. Compass and AR stability | 0/TBD | Not started | — |
 | 6. Integrated tour and device validation | 0/TBD | Not started | — |
 
