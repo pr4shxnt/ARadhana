@@ -1,0 +1,43 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Verified baseline",
+      "status": "pending"
+    },
+    {
+      "number": "2",
+      "name": "PostgreSQL relational foundation",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "Application migration and consistent rewards",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "Shared GPS pipeline and stable arrival",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Compass and AR stability",
+      "status": "pending"
+    },
+    {
+      "number": "6",
+      "name": "Integrated tour and device validation",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "$gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 1 of 6 · 0% · executing"
+  },
+  "updated_at": "2026-12-10T11:25:20.924Z"
+}
