@@ -1,0 +1,9 @@
+[
+  {"input":{"kind":"orientation","atMs":0,"sampleTimestamp":1000,"ordinal":0,"alpha":1,"beta":0,"gamma":0,"absolute":true},"heading":"hdg 359°","calibrating":false,"distance":120},
+  {"input":{"kind":"gps","atMs":100,"sampleTimestamp":1000,"ordinal":1,"lat":27,"long":85,"accuracy":8},"heading":"hdg 359°","calibrating":false,"distance":120},
+  {"input":{"kind":"gps","atMs":200,"sampleTimestamp":900,"ordinal":2,"lat":27.000001,"long":85.000001,"accuracy":12},"heading":"hdg 359°","calibrating":false,"distance":119},
+  {"input":{"kind":"orientation","atMs":300,"sampleTimestamp":2000,"ordinal":3,"alpha":359,"beta":0,"gamma":0,"absolute":true},"heading":"hdg 359°","calibrating":false,"distance":119},
+  {"input":{"kind":"orientation","atMs":400,"sampleTimestamp":2000,"ordinal":4,"alpha":null,"beta":null,"gamma":null,"absolute":false},"heading":"hdg 359°","calibrating":false,"distance":119},
+  {"input":{"kind":"orientation","atMs":500,"sampleTimestamp":1900,"ordinal":5,"alpha":270,"beta":0,"gamma":0,"absolute":false},"heading":"hdg 13°","calibrating":true,"distance":80},
+  {"input":{"kind":"gps","atMs":600,"sampleTimestamp":3000,"ordinal":6,"lat":27.0001,"long":85.0001,"accuracy":6},"heading":"hdg 13°","calibrating":true,"distance":5}
+]

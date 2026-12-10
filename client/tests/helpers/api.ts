@@ -1,4 +1,4 @@
-import type { BrowserContext, Route } from '@playwright/test';
+import type { BrowserContext, Route, WebSocketRoute } from '@playwright/test';
 
 export const APP_ORIGIN = 'http://127.0.0.1:4179';
 export const API_PATH = '/v1/api';
@@ -19,6 +19,7 @@ export function deferred() {
 export async function installApi(
   context: BrowserContext,
   handle: (route: Route, call: ApiCall) => Promise<void>,
+  handleSocket?: (socket: WebSocketRoute) => void,
 ) {
   const calls: ApiCall[] = [];
   const unexpected: string[] = [];
@@ -40,7 +41,9 @@ export async function installApi(
   await context.routeWebSocket('**/*', (socket) => {
     const url = new URL(socket.url());
     // Vite's local HMR socket is the only real socket allowed in this auth slice.
-    if (url.origin === 'ws://127.0.0.1:4179') {
+    if (url.origin === 'ws://127.0.0.1:4180' && url.pathname === '/ws/pathfinder' && handleSocket) {
+      handleSocket(socket);
+    } else if (url.origin === 'ws://127.0.0.1:4179') {
       socket.connectToServer();
     } else {
       unexpected.push(`WS ${url.origin}${url.pathname}`);
