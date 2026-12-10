@@ -1,0 +1,10 @@
+{
+  "command": "npm --prefix server run --silent test:postgres -- --testNamePattern integrity --reporter=tap",
+  "exitCode": 1,
+  "output": "TAP version 13\n1..2\nnot ok 1 - tests/integrity.test.ts # time=2344.57ms {\n    1..1\n    not ok 1 - integrity account place waypoint graph round-trips numeric coordinates and distinct orders # time=2342.04ms\n        ---\n        error:\n            name: \"AssertionError\"\n            message: \"expected null to be 'users' // Object.is equality\"\n        at: \"/home/niqqa/Documents/Codex/2026-12-10/doe/ARadhana/server/postgres/tests/integrity.test.ts:7:96\"\n        actual: \"null\"\n        expected: \"\\\"users\\\"\"\n        ...\n}\nok 2 - tests/tracer.test.ts # SKIP {\n    1..9\n    ok 1 - tracer runtime round-trips a numeric UUID record through public ignite and closes resources # SKIP\n    ok 2 - tracer runtime rejects absent and unsafe targets before boot # SKIP\n    ok 3 - tracer runtime repeated owned cleanup is safe # SKIP\n    ok 4 - tracer runtime concurrent owners preserve foreign sentinels and reject forged cleanup # SKIP\n    ok 5 - tracer runtime missing or foreign marker blocks cleanup and probe sync # SKIP\n    ok 6 - tracer runtime interruption during setup rolls back the partial schema # SKIP\n    ok 7 - tracer runtime normal boot never auto-creates probe schema and failed connections terminate # SKIP\n    ok 8 - tracer cli isolated migration replay, verify and drift permit normal boot without auto-sync # SKIP\n    ok 9 - tracer cli rejects missing, unsafe targets and undocumented mutation commands # SKIP\n}\n",
+  "targetTest": "integrity account place waypoint graph round-trips numeric coordinates and distinct orders",
+  "targetFile": "server/postgres/tests/integrity.test.ts",
+  "expected": "users table and persistent numeric graph",
+  "actual": "to_regclass returned null",
+  "semanticAssessment": "The real migrated target connected and the target assertion failed because domain tables do not exist; not a fixture/import failure."
+}

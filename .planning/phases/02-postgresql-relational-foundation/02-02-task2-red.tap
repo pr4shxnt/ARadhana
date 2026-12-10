@@ -1,0 +1,26 @@
+TAP version 13
+1..2
+not ok 1 - tests/integrity.test.ts # time=2344.57ms {
+    1..1
+    not ok 1 - integrity account place waypoint graph round-trips numeric coordinates and distinct orders # time=2342.04ms
+        ---
+        error:
+            name: "AssertionError"
+            message: "expected null to be 'users' // Object.is equality"
+        at: "/home/niqqa/Documents/Codex/2026-12-10/doe/ARadhana/server/postgres/tests/integrity.test.ts:7:96"
+        actual: "null"
+        expected: "\"users\""
+        ...
+}
+ok 2 - tests/tracer.test.ts # SKIP {
+    1..9
+    ok 1 - tracer runtime round-trips a numeric UUID record through public ignite and closes resources # SKIP
+    ok 2 - tracer runtime rejects absent and unsafe targets before boot # SKIP
+    ok 3 - tracer runtime repeated owned cleanup is safe # SKIP
+    ok 4 - tracer runtime concurrent owners preserve foreign sentinels and reject forged cleanup # SKIP
+    ok 5 - tracer runtime missing or foreign marker blocks cleanup and probe sync # SKIP
+    ok 6 - tracer runtime interruption during setup rolls back the partial schema # SKIP
+    ok 7 - tracer runtime normal boot never auto-creates probe schema and failed connections terminate # SKIP
+    ok 8 - tracer cli isolated migration replay, verify and drift permit normal boot without auto-sync # SKIP
+    ok 9 - tracer cli rejects missing, unsafe targets and undocumented mutation commands # SKIP
+}
