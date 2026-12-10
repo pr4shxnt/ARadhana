@@ -53,3 +53,56 @@ export async function installApi(
 export async function json(route: Route, status: number, body: unknown) {
   await route.fulfill({ status, json: body });
 }
+
+export async function installSession(context: BrowserContext, role: 'user' | 'admin' = 'user') {
+  const state = {
+    authenticated: true,
+    rejectLogin: false,
+    rejectSave: false,
+    profile: { ...user, role, name: 'Baseline Visitor', avatar: null as string | null },
+    saves: [] as { name: string; email: string; avatar: string | null }[],
+  };
+  const api = await installApi(context, async (route, call) => {
+    if (call.path === '/auth/login' && call.method === 'POST') {
+      state.authenticated = !state.rejectLogin;
+      await json(route, state.rejectLogin ? 401 : 200,
+        state.rejectLogin ? { error: 'Invalid credentials' } : { message: 'Logged in' });
+    } else if (call.path === '/auth/refresh') {
+      await json(route, 401, { error: 'Invalid or expired refresh token' });
+    } else if (call.path === '/auth/logout') {
+      state.authenticated = false;
+      await json(route, 200, { message: 'Logged out successfully' });
+    } else if (call.path === '/auth/me') {
+      await json(route, state.authenticated ? 200 : 401,
+        state.authenticated ? { user: { ...user, role } } : { error: 'Unauthorized' });
+    } else if (call.path === '/user/profile' && call.method === 'PUT') {
+      const body = route.request().postDataJSON() as typeof state.saves[number];
+      state.saves.push(body);
+      if (state.rejectSave) {
+        // A concurrent change is returned by the mutation-triggered real RTK refetch.
+        state.profile = { ...state.profile, name: 'Latest Visitor', email: 'latest@example.test' };
+        await json(route, 409, { error: 'Email already in use' });
+      } else {
+        state.profile = { ...state.profile, ...body };
+        await json(route, 200, { message: 'Profile updated', user: state.profile });
+      }
+    } else if (call.path === '/user/profile' && call.method === 'GET') {
+      await json(route, 200, { user: state.profile });
+    } else if (call.path === '/user-progress/summary') {
+      await json(route, 200, { user: state.profile, trips: [] });
+    } else if (call.path === '/user/points') {
+      await json(route, 200, { total: 0 });
+    } else if (call.path === '/admin/dashboard') {
+      await json(route, 200, { stats: { totalUsers: 1, activeUsers: 1, verifiedUsers: 1 } });
+    } else if (call.path === '/admin/analytics') {
+      await json(route, 200, {
+        periodDays: 30, registrations: [], milestones: [], roles: [], places: [],
+        status: { active: 1, suspended: 0, verified: 1, unverified: 0 },
+      });
+    } else {
+      api.unexpected.push(`${call.method} ${call.path}`);
+      await json(route, 500, { error: 'Unexpected test API request' });
+    }
+  });
+  return { ...api, state };
+}
