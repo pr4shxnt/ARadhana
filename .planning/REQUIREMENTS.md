@@ -87,8 +87,8 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 | BASE-02 | Phase 1 | Complete |
 | BASE-03 | Phase 1 | Complete |
 | DB-01 | Phase 2 | Complete |
-| DB-02 | Phase 2 | Pending |
-| DB-03 | Phase 2 | Pending |
+| DB-02 | Phase 2 | Complete |
+| DB-03 | Phase 2 | Complete |
 | DB-04 | Phase 2 | Pending |
 | DB-05 | Phase 2 | Pending |
 | DB-06 | Phase 2 | Pending |
