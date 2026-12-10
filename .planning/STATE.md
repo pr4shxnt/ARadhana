@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Verified baseline
 status: executing
-stopped_at: Completed 01-03-PLAN.md
-last_updated: "2026-12-10T12:29:12.239Z"
+stopped_at: Completed 01-04-PLAN.md
+last_updated: "2026-12-10T16:12:00.000Z"
 last_activity: 2026-12-10
-last_activity_desc: Phase 01 execution started
-state_head: 01b12c332869307747d4aea5d710e404912e8bc1
+last_activity_desc: Phase 01 plans executed; proceeding to phase verification
+state_head: 903763e
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 4
-  completed_plans: 3
-  percent: 0
+  completed_plans: 4
+  percent: 100
 ---
 
 # Project State
@@ -27,18 +27,18 @@ See: .planning/PROJECT.md (updated 2026-12-10)
 
 ## Current Position
 
-Phase: 01 (Verified baseline) — EXECUTING
+Phase: 01 (Verified baseline) — VERIFYING
 Plan: 4 of 4
-Status: Ready to execute
-Last activity: 2026-12-10 — Phase 01 execution started
+Status: All 4 plans complete; running end-of-phase verification
+Last activity: 2026-12-10 — Completed 01-04-PLAN.md
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██████████] 100% (Phase 1 plans)
 
 ## Performance Metrics
 
-- Total plans completed: 3
-- Execution time: approximately 24min across plans 01-01 through 01-03
-- Phase 1 has four reviewed plans (ten tasks); seven tasks complete with 17 passing server cases and 9 passing browser cases; zero-warning client lint and both builds pass.
+- Total plans completed: 4
+- Execution time: approximately 42min across plans 01-01 through 01-04
+- Phase 1 has four reviewed plans (ten tasks); all ten tasks complete with 17 passing server cases, 25 passing browser cases, exhaustive 76-endpoint/21-UI-action inventory verifier, zero-warning client lint, and both production builds passing.
 
 **Per-Plan Metrics:**
 
@@ -47,6 +47,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P01 | approximately 8min | 3 tasks | 5 files |
 | Phase 01 P02 | approximately 7min | 2 tasks | 8 files |
 | Phase 01 P03 | approximately 9min | 2 tasks | 6 files |
+| Phase 01 P04 | approximately 18min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -59,6 +60,7 @@ Progress: [░░░░░░░░░░] 0%
 - Use installed EFC 0.12.1 dist/docs; checked-in server/docs is historical.
 - [Phase 01]: Browser baseline uses exact Playwright 1.64.1 and matching Chromium 156 revision 1248; actual React auth flow runs against strict controlled loopback network boundaries.
 - [Phase 01]: Profile drafts initialize on edit-open and survive failed-save RTK refetch; AR typing changes preserve runtime math and payloads.
+- [Phase 01]: Sensor replay keeps replay clock (`atMs`) distinct from sensor `sampleTimestamp`; Pathfinder uses a local `sessionGenerationRef` and effect disposal flags to stop retired callbacks and pending scene listeners; all 27 TODO scaffold HTTP methods are explicitly inventoried as `placeholder`.
 
 ### Pending Todos
 
@@ -67,9 +69,8 @@ None outside the milestone requirements.
 ### Blockers/Concerns
 
 - Existing setup/EFC changes remain uncommitted; preserve them and account for them in Phase 1 baseline work.
-- PostgreSQL drivers/schema/data conversion are not implemented yet; service readiness and source-data inventory remain to be checked.
-- Client lint baseline of 9 errors and 2 warnings repaired in plan 01-03; both production builds, test typecheck and 9 retained browser cases pass. Sensor coverage and verified inventory remain in plan 01-04.
-- Several account/admin routes are placeholders; preserve an honest feature inventory rather than treating them as working.
+- PostgreSQL drivers/schema/data conversion are not implemented yet; service readiness and source-data inventory remain to be checked in Phase 2.
+- All 27 placeholder HTTP methods across 17 files, logout non-revocation, absent Pathfinder GPS error UI, and `model3d` `z-40` header occlusion are documented honestly in `docs/verified-baseline.md` and `docs/baseline-inventory.json`.
 - Physical-phone access is needed for final tracking acceptance; no device measurements have been completed.
 
 ## Deferred Items
@@ -80,7 +81,7 @@ None outside the milestone requirements.
 
 ## Session Continuity
 
-Last session: 2026-12-10T12:28:44.425Z
-Stopped at: Completed 01-03-PLAN.md
+Last session: 2026-12-10T16:12:00.000Z
+Stopped at: Completed 01-04-PLAN.md
 Resume file: None
-Next command: $gsd-execute-phase 1.
+Next command: Phase 1 verification and completion.
