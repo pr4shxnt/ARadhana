@@ -130,7 +130,12 @@ Plans:
 2. Android and iPhone field sessions produce documented tracking/latency/frame-time results against selected budgets and the baseline.
 3. Migration/import reconciliation and recovery are rehearsed; the runbook states supported features and remaining limitations.
 4. Every v1 requirement links to verification evidence; missing physical-device access remains explicitly pending.
-**Plans:** TBD — create with `$gsd-plan-phase 6`.
+**Plans:** 0/3 plans ready (planned in 3 sequential waves; executes after Phase 5).
+
+Plans:
+- [ ] 06-01-PLAN.md — Full-stack Playwright + PostgreSQL integrated tour, quiz, redemption and recovery suite
+- [ ] 06-02-PLAN.md — Device/browser matrix, budgets and physical Android/iPhone field validation checkpoint
+- [ ] 06-03-PLAN.md — Production release/recovery runbook and 31-requirement traceability matrix
 **Planning notes:** Do not mark the milestone complete on build success alone or substitute demo mode for physical-device evidence.
 
 ## Progress
@@ -144,7 +149,7 @@ Plans:
 | 3. Application migration and consistent rewards | 0/6 | Planned | — |
 | 4. Shared GPS pipeline and stable arrival | 0/4 | Planned | — |
 | 5. Compass and AR stability | 0/4 | Planned | — |
-| 6. Integrated tour and device validation | 0/TBD | Not started | — |
+| 6. Integrated tour and device validation | 0/3 | Planned | — |
 
 ## Deferred Decisions
 
