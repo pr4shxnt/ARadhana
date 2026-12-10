@@ -16,12 +16,11 @@ export function validateTarget(input: string | undefined): URL {
 
 export function foundationConfig(): EFCConfig {
   const url = validateTarget(process.env.ARADHANA_FOUNDATION_POSTGRES_URL);
-  const fixtureSync = process.env.ARADHANA_OWNED_FIXTURE_PROBE_SYNC === 'true';
-  if (fixtureSync && !url.searchParams.has('options')) throw new Error('Probe sync requires owned fixture');
+  if (process.env.ARADHANA_FOUNDATION_TRACER === 'true' && !url.searchParams.has('options')) throw new Error('Tracer requires owned fixture');
   return {
     database: 'postgresql', databaseUrl: url.href,
     databasePool: { max: 2, idleTimeoutMs: 5000, connectionTimeoutMs: 3000, preparedStatements: { max: 20 } },
     cluster: false, tasks: false, cache: false, dashboard: false, websocket: false,
-    autoSync: fixtureSync, port: 0, logging: false, cors: false,
+    autoSync: false, port: 0, logging: false, cors: false,
   };
 }

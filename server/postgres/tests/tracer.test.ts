@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { ownedFixture, cleanupFixture, connectTarget } from './helpers/target.js';
 
 const cwd = fileURLToPath(new URL('..', import.meta.url));
-async function start(url: string | undefined, sync = true) {
+async function start(url: string | undefined) {
   const child = fork(fileURLToPath(new URL('../src/index.ts', import.meta.url)), [], {
     cwd, execArgv: ['--import', 'tsx'], silent: true,
     env: { PATH: process.env.PATH, NODE_ENV: 'test',
       ...(url ? { ARADHANA_FOUNDATION_POSTGRES_URL: url } : {}),
-      ARADHANA_OWNED_FIXTURE_PROBE_SYNC: String(sync), ARADHANA_FOUNDATION_TRACER: 'true' },
+      ARADHANA_FOUNDATION_TRACER: 'true' },
   });
   let output = '';
   child.stdout!.on('data', chunk => { output += chunk; });
@@ -19,7 +19,7 @@ async function start(url: string | undefined, sync = true) {
   const exited = once(child, 'exit');
   const deadline = setTimeout(() => child.kill('SIGKILL'), 12_000);
   const ready = Promise.race([
-    once(child, 'message').then(([message]) => message as { kind: string; port: number; record?: { id: string; latitude: number }; budgets?: unknown }),
+    once(child, 'message').then(([message]) => message as { kind: string; port: number; record?: { id: string; latitude: number }; budgets?: unknown; runtimePool?: unknown }),
     exited.then(() => undefined),
   ]);
   return { child, ready, output: () => output, async stop() {
@@ -34,12 +34,14 @@ test('tracer runtime round-trips a numeric UUID record through public ignite and
   const fixture = await ownedFixture();
   let processHandle: Awaited<ReturnType<typeof start>> | undefined;
   try {
+    await cli(fixture.url, ['migrate']);
     processHandle = await start(fixture.url);
     const ready = await processHandle.ready;
     expect(ready, processHandle.output()).toBeDefined();
     expect(ready?.record?.latitude).toBe(27.7172);
     expect(ready?.record?.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(ready?.budgets).toEqual({ pool: { max: 2, idleTimeoutMs: 5000, connectionTimeoutMs: 3000, preparedStatements: { max: 20 } }, tasks: false, cache: false, cluster: false, autoSync: true });
+    expect(ready?.budgets).toEqual({ pool: { max: 2, idleTimeoutMs: 5000, connectionTimeoutMs: 3000, preparedStatements: { max: 20 } }, tasks: false, cache: false, cluster: false, autoSync: false });
+    expect(ready?.runtimePool).toEqual({ max: 2, idleTimeoutMillis: 5000, connectionTimeoutMillis: 3000 });
     const response = await fetch(`http://127.0.0.1:${ready!.port}/foundation-unknown`);
     expect(response.status).toBe(404);
     expect(await processHandle.stop()).toEqual([0, null]);
@@ -111,7 +113,7 @@ test('tracer runtime interruption during setup rolls back the partial schema', a
 test('tracer runtime normal boot never auto-creates probe schema and failed connections terminate', async () => {
   const fixture = await ownedFixture();
   try {
-    const processHandle = await start(fixture.url, false);
+    const processHandle = await start(fixture.url);
     expect(await processHandle.ready).toBeUndefined();
     expect(await processHandle.stop()).toEqual([1, null]);
     const client = await connectTarget(fixture.url);
@@ -149,7 +151,7 @@ test('tracer cli isolated migration replay, verify and drift permit normal boot 
       const migrations = await client.query('SELECT * FROM efc_migrations');
       expect(migrations.rows).toHaveLength(1);
     } finally { await client.end(); }
-    const processHandle = await start(fixture.url, false);
+    const processHandle = await start(fixture.url);
     const ready = await processHandle.ready;
     expect(ready, processHandle.output()).toBeDefined();
     expect(ready?.record?.latitude).toBe(27.7172);

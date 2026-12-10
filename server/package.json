@@ -14,7 +14,8 @@
     "seed:pashupati": "tsx src/scripts/seedPashupati.ts",
     "seed:quiz": "tsx src/scripts/seedQuiz.ts",
     "test:postgres": "vitest run --config postgres/vitest.config.ts",
-    "build:postgres": "tsc -p postgres/tsconfig.json"
+    "build:postgres": "tsc -p postgres/tsconfig.json",
+    "pg:efc": "node postgres/scripts/efc.mjs"
   },
   "dependencies": {
     "bcrypt": "^5.1.0",

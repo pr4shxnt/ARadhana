@@ -16,7 +16,7 @@ async function main() {
   const config = foundationConfig();
   server = await ignite(config);
   if (!server) throw new Error('Foundation must run in one process');
-  if (config.autoSync) {
+  if (process.env.ARADHANA_FOUNDATION_TRACER === 'true') {
     const schema = new URL(config.databaseUrl!).searchParams.get('options')!.slice('-c search_path='.length);
     const client = getDbClient();
     if (typeof client.query !== 'function') throw new Error('Missing PostgreSQL client');
@@ -30,8 +30,10 @@ async function main() {
     record = await FoundationProbe.findUnique({ where: { id: created.id } }) ?? undefined;
   }
   const address = server.address();
+  const nativeOptions = getDbClient().options as Record<string, unknown>;
   process.send?.({ kind: 'ready', port: typeof address === 'object' ? address?.port : undefined, record,
-    budgets: { pool: config.databasePool, tasks: config.tasks, cache: config.cache, cluster: config.cluster, autoSync: config.autoSync } });
+    budgets: { pool: config.databasePool, tasks: config.tasks, cache: config.cache, cluster: config.cluster, autoSync: config.autoSync },
+    runtimePool: { max: nativeOptions.max, idleTimeoutMillis: nativeOptions.idleTimeoutMillis, connectionTimeoutMillis: nativeOptions.connectionTimeoutMillis } });
   let stopping = false;
   const shutdown = () => {
     if (stopping) return;
