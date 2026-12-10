@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import bcrypt from 'bcrypt';
-import { FixtureDatabase, fixtureTarget } from './helpers/database.js';
+import mongoose from 'mongoose';
+import { FixtureDatabase, fixtureTarget, withFixtureDatabase } from './helpers/database.js';
 import { CookieJar, startHttp } from './helpers/http.js';
 import { User } from '../dist/src/model/User.js';
 import { Admin } from '../dist/src/model/Admin.js';
@@ -204,5 +205,115 @@ describe('retained HTTP contracts', () => {
       expect(denied.body).toEqual({ error: 'Forbidden' });
     }
     expect([await VisitingPlace.count({}), await VisitingRoutes.count({})]).toEqual(counts);
+  });
+});
+
+describe('fixture-safety', () => {
+  it('rejects unsafe URI before the actual helper connector or a write callback runs', async () => {
+    const connectDefault = vi.spyOn(mongoose, 'connect');
+    const connectSeparate = vi.spyOn(mongoose, 'createConnection');
+    const write = vi.fn();
+    try {
+      for (const uri of [undefined, '', 'mongodb://127.0.0.1/application',
+        'mongodb://127.0.0.1/aradhana_baseline_test?dbName=application',
+        'mongodb://user:password@localhost/aradhana_baseline_test',
+        'mongodb://127.0.0.1/aradhana_baseline_test/other']) {
+        expect(() => new FixtureDatabase(uri)).toThrow();
+      }
+      await expect(withFixtureDatabase(undefined, write)).rejects.toThrow('ARADHANA_TEST_MONGO_URI');
+      expect(connectDefault).not.toHaveBeenCalled();
+      expect(connectSeparate).not.toHaveBeenCalled();
+      expect(write).not.toHaveBeenCalled();
+    } finally {
+      connectDefault.mockRestore();
+      connectSeparate.mockRestore();
+    }
+  });
+
+  it('separates competing owners, refuses mismatched identity, and preserves a foreign sentinel', async () => {
+    const a = new FixtureDatabase(input);
+    const b = new FixtureDatabase(input);
+    try {
+      await a.connect();
+      await b.connect();
+      expect(a.target.name).not.toBe(b.target.name);
+      expect(a.target.owner).not.toBe(b.target.owner);
+      const sentinel = await b.sentinel('foreign sentinel must survive');
+      await a.sentinel('owner A');
+      await expect(b.cleanup(a.target.owner)).rejects.toThrow('ownership mismatch');
+      await expect(b.cleanup(b.target.owner, a.target.name)).rejects.toThrow('ownership mismatch');
+      const marker = b.connection!.collection('_baseline_owners');
+      await marker.updateOne({ owner: b.target.owner }, { $set: { owner: a.target.owner } });
+      try {
+        await expect(b.cleanup()).rejects.toThrow('owner marker missing');
+      } finally {
+        await marker.updateOne({ owner: a.target.owner }, { $set: { owner: b.target.owner } });
+      }
+      const originalName = b.target.name;
+      b.target.name = a.target.name;
+      try { await expect(b.cleanup()).rejects.toThrow('database identity mismatch'); }
+      finally { b.target.name = originalName; }
+      const sentinelCollection = b.connection!.collection('sentinels');
+      const sentinelFilter = { _id: new mongoose.Types.ObjectId(sentinel.id) };
+      await sentinelCollection.updateOne(sentinelFilter, { $set: { _baselineOwner: a.target.owner } });
+      try { await expect(b.cleanup()).rejects.toThrow('record ownership mismatch'); }
+      finally { await sentinelCollection.updateOne(sentinelFilter, { $set: { _baselineOwner: b.target.owner } }); }
+      await a.cleanup();
+      await a.cleanup();
+      const saved = await b.connection!.collection('sentinels').findOne({ _id: new mongoose.Types.ObjectId(sentinel.id) });
+      expect(saved?.value).toBe('foreign sentinel must survive');
+      expect(await b.connection!.collection('sentinels').countDocuments({})).toBe(1);
+    } finally {
+      await a.close();
+      await b.close();
+    }
+    expect(a.connection?.readyState).toBe(0);
+    expect(b.connection?.readyState).toBe(0);
+  });
+
+  it('releases records and connection after an injected setup/assertion failure', async () => {
+    let failed: FixtureDatabase | undefined;
+    await expect(withFixtureDatabase(input, async owned => {
+      failed = owned;
+      await owned.sentinel('partial setup record');
+      throw new Error('injected assertion failure');
+    })).rejects.toThrow('injected assertion failure');
+    expect(failed!.connection!.readyState).toBe(0);
+    // This reader targets only the exact run namespace; it performs no writes.
+    const reader = mongoose.createConnection(failed!.target.uri, { serverSelectionTimeoutMS: 3_000, socketTimeoutMS: 5_000 });
+    try {
+      await reader.asPromise();
+      expect(await reader.collection('sentinels').countDocuments({})).toBe(0);
+      expect(await reader.collection('_baseline_owners').countDocuments({})).toBe(0);
+    } finally { await reader.close(); }
+    await failed!.close();
+  });
+
+  it('a rerun ignores abandoned ownership and deletes only its recorded IDs', async () => {
+    const abandoned = new FixtureDatabase(input);
+    const rerun = new FixtureDatabase(input);
+    try {
+      await abandoned.connect();
+      const old = await abandoned.sentinel('previous run');
+      await rerun.connect();
+      const native = rerun.connection!.collection('sentinels');
+      const foreignId = new mongoose.Types.ObjectId();
+      // A deliberately inserted foreign record in the same namespace must also survive cleanup.
+      await native.insertOne({ _id: foreignId, value: 'foreign ID', _baselineOwner: abandoned.target.owner });
+      try {
+        await rerun.sentinel('new run');
+        await rerun.cleanup();
+        await rerun.cleanup();
+        expect(await native.countDocuments({})).toBe(1);
+        expect((await native.findOne({ _id: foreignId }))?.value).toBe('foreign ID');
+        expect((await abandoned.connection!.collection('sentinels').findOne({ _id: new mongoose.Types.ObjectId(old.id) }))?.value).toBe('previous run');
+      } finally {
+        // The negative probe owns this exact synthetic ID and never scans prior test databases.
+        await native.deleteOne({ _id: foreignId, _baselineOwner: abandoned.target.owner });
+      }
+    } finally {
+      await abandoned.close();
+      await rerun.close();
+    }
   });
 });
