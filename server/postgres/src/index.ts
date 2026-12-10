@@ -16,6 +16,14 @@ async function main() {
   const config = foundationConfig();
   server = await ignite(config);
   if (!server) throw new Error('Foundation must run in one process');
+  if (config.autoSync) {
+    const schema = new URL(config.databaseUrl!).searchParams.get('options')!.slice('-c search_path='.length);
+    const client = getDbClient();
+    if (typeof client.query !== 'function') throw new Error('Missing PostgreSQL client');
+    const result = await client.query(`SELECT obj_description(oid, 'pg_namespace') AS marker,
+      pg_get_userbyid(nspowner) = current_user AS owned FROM pg_namespace WHERE nspname = current_schema()`);
+    if (result.rows[0]?.marker !== schema.slice('aradhana_pg_test_'.length) || result.rows[0]?.owned !== true) throw new Error('Probe fixture ownership mismatch');
+  }
   let record: FoundationProbe | undefined;
   if (process.env.ARADHANA_FOUNDATION_TRACER === 'true') {
     const created = await FoundationProbe.create({ data: { latitude: 27.7172, longitude: 85.324 } });
@@ -24,7 +32,14 @@ async function main() {
   const address = server.address();
   process.send?.({ kind: 'ready', port: typeof address === 'object' ? address?.port : undefined, record,
     budgets: { pool: config.databasePool, tasks: config.tasks, cache: config.cache, cluster: config.cluster, autoSync: config.autoSync } });
-  process.once('SIGTERM', () => { void stop().then(() => process.exit(0), () => process.exit(1)); });
-  process.once('SIGINT', () => { void stop().then(() => process.exit(0), () => process.exit(1)); });
+  let stopping = false;
+  const shutdown = () => {
+    if (stopping) return;
+    stopping = true;
+    setTimeout(() => process.exit(1), 5000).unref();
+    void stop().then(() => process.exit(0), () => process.exit(1));
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 main().catch(async () => { await stop().catch(() => {}); console.error('Foundation bootstrap failed'); process.exit(1); });
