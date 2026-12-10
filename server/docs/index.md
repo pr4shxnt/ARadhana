@@ -1,5 +1,11 @@
 # EFC Documentation
 
+> Historical documentation snapshot (v0.2.11). The installed framework is now
+> v0.12.1. Use its version-matched documentation at
+> [`node_modules/express-file-cluster/dist/docs/index.md`](../node_modules/express-file-cluster/dist/docs/index.md),
+> especially the database, environment variables, and model API guides. The
+> PostgreSQL limitations described in this snapshot no longer apply.
+
 **express-file-cluster (EFC)** is an opinionated backend framework built on Express. It removes routing ceremony, saturates every CPU core automatically, and ships a production-grade background-task subsystem — all from a single `ignite()` call.
 
 > **Status: v0.2.11 — Beta.** The router, clustering, auth, MongoDB adapter, and BullMQ task queue are implemented. PostgreSQL and the pg-boss task backend are scaffolded as choices but not yet implemented in the runtime.
