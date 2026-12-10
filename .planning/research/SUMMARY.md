@@ -73,7 +73,7 @@ Baseline evidence limits accidental migration regressions. Relational constraint
 
 ### Primary
 
-- Installed EFC `dist/docs/`: `guides/which-api.md`, `database.md`, `relations.md`, `migrations.md`, `feature-matrix.md`; `api-reference/table.md`, `db.md`; `guides/testing.md`.
+- Installed EFC docs: `server/node_modules/express-file-cluster/dist/docs/guides/which-api.md` and `server/node_modules/express-file-cluster/dist/docs/api-reference/table.md`, plus the database, relations, migrations, feature-matrix and testing guides in the same documentation tree.
 - Repository source and `.planning/codebase/` map.
 - [AR.js location documentation](https://ar-js-org.github.io/AR.js-Docs/location-based/)
 - [AR.js image tracking](https://ar-js-org.github.io/AR.js-Docs/image-tracking/)

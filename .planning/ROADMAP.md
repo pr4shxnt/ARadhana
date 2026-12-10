@@ -1,0 +1,117 @@
+# Roadmap: ARadhana Reliability and PostgreSQL
+
+## Overview
+
+Improve the existing heritage-tour application through six sequential phases: establish a verified baseline; build the PostgreSQL relational foundation; migrate application journeys and transactional rewards; unify GPS and arrival behavior; stabilize compass/AR presentation; and validate complete tours on real phones. Preserve existing data and client contracts throughout. Initialization creates this roadmap; detailed executable plans are produced phase by phase.
+
+## Phases
+
+- [ ] **Phase 1: Verified baseline** — Establish reproducible checks for existing application behavior and browser sensor inputs before migration and tracking changes.
+- [ ] **Phase 2: PostgreSQL relational foundation** — Provide a reproducible relational schema, migrations, safe sample seeds and a verified source-data conversion rehearsal.
+- [ ] **Phase 3: Application migration and consistent rewards** — Run retained application journeys on PostgreSQL and make progress, quiz and redemption effects atomic and retry-safe.
+- [ ] **Phase 4: Shared GPS pipeline and stable arrival** — Provide responsive local guidance from one quality-aware location source and reliable server-validated checkpoint arrival.
+- [ ] **Phase 5: Compass and AR stability** — Improve held-phone orientation and media presentation, and establish a viable visual-anchor strategy with fallback.
+- [ ] **Phase 6: Integrated tour and device validation** — Establish evidence that PostgreSQL-backed tours and tracking improvements work together and can be released and recovered safely.
+
+## Phase Details
+
+### Phase 1: Verified baseline
+**Goal:** Establish reproducible checks for existing application behavior and browser sensor inputs before migration and tracking changes.
+**Depends on:** Nothing (first phase)
+**Requirements:** BASE-01, BASE-02, BASE-03
+**UI hint:** no
+**Success Criteria:**
+1. Both builds and client lint pass with the existing violations addressed.
+2. The retained auth/content/access-control baseline has automated checks, and placeholder endpoints are clearly inventoried.
+3. Recorded sensor inputs and controlled error/cleanup scenarios run repeatably without a physical phone.
+**Plans:** TBD — create with `$gsd-plan-phase 1`.
+**Planning notes:** Contract tests, lint fixes and trace fixtures; no database migration in this phase.
+
+### Phase 2: PostgreSQL relational foundation
+**Goal:** Provide a reproducible relational schema, migrations, safe sample seeds and a verified source-data conversion rehearsal.
+**Depends on:** Phase 1
+**Requirements:** DB-01, DB-02, DB-03, DB-04, DB-05, DB-06, DB-07
+**UI hint:** no
+**Success Criteria:**
+1. A clean PostgreSQL instance can be configured, migrated and seeded using documented EFC commands.
+2. Database tests reject orphan/duplicate/invalid domain records and verify required fields and validated constraints.
+3. Coordinates and waypoint ordering obey the target schema.
+4. Repeating seeds preserves existing activity; import rehearsal reports ID mappings, reconciliation results and recovery steps.
+**Plans:** TBD — create with `$gsd-plan-phase 2`.
+**Planning notes:** Choose account ownership, legacy-ID/UUID mapping and migration tightening before generating schema; keep source data intact.
+
+### Phase 3: Application migration and consistent rewards
+**Goal:** Run retained application journeys on PostgreSQL and make progress, quiz and redemption effects atomic and retry-safe.
+**Depends on:** Phase 2
+**Requirements:** APP-01, APP-02, APP-03, TXN-01, TXN-02, TXN-03, TXN-04
+**UI hint:** yes
+**Success Criteria:**
+1. Existing client journeys and REST/WS contracts work through PostgreSQL-backed APIs and ported operational scripts.
+2. Concurrent visit/quiz requests create one eligible award and a consistent corresponding event/attempt.
+3. Concurrent redemptions cannot overspend; retrying a request returns its existing result without a second deduction.
+4. Balances reconcile to event history and injected failures roll back related writes; reports use bounded relational queries.
+**Plans:** TBD — create with `$gsd-plan-phase 3`.
+**Planning notes:** Final application cutover follows rehearsal; transaction tests must exercise real database concurrency.
+
+### Phase 4: Shared GPS pipeline and stable arrival
+**Goal:** Provide responsive local guidance from one quality-aware location source and reliable server-validated checkpoint arrival.
+**Depends on:** Phase 3
+**Requirements:** GPS-01, GPS-02, GPS-03, GPS-04, GPS-05, GPS-06
+**UI hint:** yes
+**Success Criteria:**
+1. AR translation, local distance/bearing and telemetry consume the same accepted sample stream with one managed geolocation watch.
+2. Stale/inaccurate/impossible samples are handled visibly and are not used to grant completion.
+3. Network delay and reordered messages cannot regress guidance or authorize against an obsolete fix.
+4. Boundary replay demonstrates dwell/hysteresis without prompt chatter, and interruption/reconnect/session teardown cases recover cleanly.
+**Plans:** TBD — create with `$gsd-plan-phase 4`.
+**Planning notes:** Tune filter/arrival policy using Phase 1 traces; preserve raw metadata and separate display easing from reward validation.
+
+### Phase 5: Compass and AR stability
+**Goal:** Improve held-phone orientation and media presentation, and establish a viable visual-anchor strategy with fallback.
+**Depends on:** Phase 4
+**Requirements:** AR-01, AR-02, AR-03, AR-04, AR-05
+**UI hint:** yes
+**Success Criteria:**
+1. Compass handles tilt, screen rotation, angle wrap and preferred-source/fallback selection consistently.
+2. Filtering and frame scheduling demonstrate a measured jitter/response tradeoff without sensor-frequency React rerenders.
+3. Repeated waypoint/media transitions release previous resources and avoid accumulating frame loops.
+4. A representative visual-tracking prototype has documented stability/capability results and a working unsupported-device fallback.
+**Plans:** TBD — create with `$gsd-plan-phase 5`.
+**Planning notes:** Evaluate the existing 0.8 camera setting against lower/time-aware smoothing; prototype visual tracking before committing to an SDK or universal browser promise.
+
+### Phase 6: Integrated tour and device validation
+**Goal:** Establish evidence that PostgreSQL-backed tours and tracking improvements work together and can be released and recovered safely.
+**Depends on:** Phase 5
+**Requirements:** VAL-01, VAL-02, VAL-03
+**UI hint:** yes
+**Success Criteria:**
+1. Automated integrated tours, quizzes, redemption/reset and failure/concurrency cases pass with builds and lint.
+2. Android and iPhone field sessions produce documented tracking/latency/frame-time results against selected budgets and the baseline.
+3. Migration/import reconciliation and recovery are rehearsed; the runbook states supported features and remaining limitations.
+4. Every v1 requirement links to verification evidence; missing physical-device access remains explicitly pending.
+**Plans:** TBD — create with `$gsd-plan-phase 6`.
+**Planning notes:** Do not mark the milestone complete on build success alone or substitute demo mode for physical-device evidence.
+
+## Progress
+
+**Execution order:** 1 → 2 → 3 → 4 → 5 → 6. Plan execution is sequential. Each phase must satisfy its verification criteria before completion.
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Verified baseline | 0/TBD | Not started | — |
+| 2. PostgreSQL relational foundation | 0/TBD | Not started | — |
+| 3. Application migration and consistent rewards | 0/TBD | Not started | — |
+| 4. Shared GPS pipeline and stable arrival | 0/TBD | Not started | — |
+| 5. Compass and AR stability | 0/TBD | Not started | — |
+| 6. Integrated tour and device validation | 0/TBD | Not started | — |
+
+## Deferred Decisions
+
+- Account/session ownership and legacy-ID compatibility: resolve during Phase 2 planning before table design.
+- Filter model, thresholds, dwell/exit policy and telemetry rate: establish from trace evidence in Phase 4.
+- Visual tracking engine and landmark target: select through the Phase 5 prototype.
+- Actual device/browser matrix and quantitative release budgets: establish before Phase 6 trials; capture preliminary baselines earlier.
+- Production migration target, source dataset and cutover authorization: establish through rehearsal, not during initialization.
+
+---
+*Last updated: 2026-12-10 after approved GSD initialization*
