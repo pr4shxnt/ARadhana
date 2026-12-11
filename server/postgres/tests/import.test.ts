@@ -60,6 +60,12 @@ describe('import roundtrip and guarded CLI', () => {
       expect(result.reconciliation.sourceUnchanged).toBe(true);
       expect(result.reconciliation.discrepancies).toHaveLength(0);
 
+      const account = (await pg.db.query(`SELECT "createdAt", "updatedAt" FROM users`)).rows[0]!;
+      expect(new Date(String(account.createdAt)).toISOString()).toBe(plan.users[0]!.createdAt);
+      expect(new Date(String(account.updatedAt)).toISOString()).toBe(plan.users[0]!.updatedAt);
+      const archivedAccount = (await pg.db.query(`SELECT payload FROM sourcearchives WHERE entity='User' AND section='record'`)).rows[0]!;
+      expect((archivedAccount.payload as { record: unknown }).record).toEqual(before.collections.users!.records[0]!.data);
+
       // Verify entity-qualified LegacyMap completeness across all 10 families.
       expect(result.reconciliation.mappedCounts).toEqual({
         User: 1,

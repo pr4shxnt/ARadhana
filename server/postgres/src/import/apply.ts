@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { ignite, getDbClient, transaction } from 'express-file-cluster';
+import { ignite, getDbClient, transaction, defineTable } from 'express-file-cluster';
 import { validateTarget } from '../../efc.config.js';
 import { User, Admin, Role, Session } from '../model/Identity.js';
 import { Place, Waypoint, Quiz, Question, Option } from '../model/Content.js';
@@ -12,6 +12,12 @@ import type { ConversionPlan, LegacyEntityName } from './convert.js';
 import { reconcileTarget, type ReconciliationResult } from './reconcile.js';
 
 const require = createRequire(import.meta.url);
+// Import-only views of existing tables. Explicit fields with timestamps:false
+// let documented EFC updates preserve historical clocks inside the same EFC
+// transaction; regular models correctly manage their own lifecycle timestamps.
+const sourceClock = { createdAt: { type: 'date' }, updatedAt: { type: 'date' } } as const;
+const UserClock = defineTable('ImportUserClock', sourceClock, { collection: 'users', timestamps: false });
+const AdminClock = defineTable('ImportAdminClock', sourceClock, { collection: 'admins', timestamps: false });
 const { Client } = require('pg') as {
   Client: new (config: { connectionString: string; connectionTimeoutMillis: number; query_timeout: number }) => {
     connect(): Promise<void>;
@@ -478,9 +484,15 @@ export async function applyConversionPlan(
                 resetTokenExpiry: u.resetTokenExpiry ? new Date(u.resetTokenExpiry) : undefined,
                 refreshToken: u.refreshToken,
                 refreshTokenExpiry: u.refreshTokenExpiry ? new Date(u.refreshTokenExpiry) : undefined,
+                createdAt: u.createdAt ? new Date(u.createdAt) : undefined,
+                updatedAt: u.updatedAt ? new Date(u.updatedAt) : undefined,
               }) as Parameters<typeof User.create>[0]['data'],
             });
             await recordMap('User', u.legacyId, created.id, u.sourceHash);
+            if (u.createdAt || u.updatedAt) await UserClock.update({ where: { id: created.id }, data: {
+              ...(u.createdAt ? { createdAt: new Date(u.createdAt) } : {}),
+              ...(u.updatedAt ? { updatedAt: new Date(u.updatedAt) } : {}),
+            } });
           }
         });
 
@@ -501,9 +513,15 @@ export async function applyConversionPlan(
                 resetTokenExpiry: a.resetTokenExpiry ? new Date(a.resetTokenExpiry) : undefined,
                 refreshToken: a.refreshToken,
                 refreshTokenExpiry: a.refreshTokenExpiry ? new Date(a.refreshTokenExpiry) : undefined,
+                createdAt: a.createdAt ? new Date(a.createdAt) : undefined,
+                updatedAt: a.updatedAt ? new Date(a.updatedAt) : undefined,
               }) as Parameters<typeof Admin.create>[0]['data'],
             });
             await recordMap('Admin', a.legacyId, created.id, a.sourceHash);
+            if (a.createdAt || a.updatedAt) await AdminClock.update({ where: { id: created.id }, data: {
+              ...(a.createdAt ? { createdAt: new Date(a.createdAt) } : {}),
+              ...(a.updatedAt ? { updatedAt: new Date(a.updatedAt) } : {}),
+            } });
           }
         });
 

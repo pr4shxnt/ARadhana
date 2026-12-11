@@ -270,15 +270,18 @@ function recordUnknownFields(
   for (const [key, value] of Object.entries(record.data)) {
     if (!known.has(key)) extras[key] = value;
   }
-  if (Object.keys(extras).length > 0) {
-    archives.push({
+  // Keep every source record in addition to its normalized projection. In
+  // particular, non-account source timestamps remain verbatim in this archive
+  // rather than being misrepresented as target row creation timestamps.
+  archives.push({
       entity,
       source_record: record.id,
       section: 'record',
       ordinal: 0,
-      payload: { unknownFields: extras },
-      provenance: { collection: collectionName, snapshotDigest, recordHash: record.hash, reason: 'unknown_fields' },
+      payload: { record: record.data, ...(Object.keys(extras).length ? { unknownFields: extras } : {}) },
+      provenance: { collection: collectionName, snapshotDigest, recordHash: record.hash, reason: 'complete_source_record' },
     });
+  if (Object.keys(extras).length > 0) {
     anomalies.push({
       code: 'UNKNOWN_FIELDS_ARCHIVED',
       severity: 'warning',

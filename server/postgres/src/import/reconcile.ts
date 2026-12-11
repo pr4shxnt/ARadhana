@@ -172,6 +172,19 @@ export async function reconcileTarget(
       }
     }
 
+    for (const [entity, accounts, table] of [
+      ['User', plan.users, 'users'], ['Admin', plan.admins, 'admins'],
+    ] as const) {
+      for (const account of accounts) {
+        const row = (await client.query(`SELECT "createdAt", "updatedAt" FROM ${table} WHERE id=$1`, [mapByKey.get(`${entity}:${account.legacyId}`)])).rows[0];
+        for (const field of ['createdAt', 'updatedAt'] as const) {
+          if (account[field] && (!row || canonicalJson(row[field]) !== canonicalJson(account[field]))) {
+            discrepancies.push({ check: 'account_timestamp', message: `${entity} source timestamp mismatch` });
+          }
+        }
+      }
+    }
+
     // 3. Verify mapped places, waypoints, quizzes + ordered questions/options.
     const placeIds = plan.places.map((p) => mapByKey.get(`VisitingPlace:${p.legacyId}`)).filter(Boolean) as string[];
     const visitorCounts: Record<string, { stored: number; durableCompletors: number }> = {};

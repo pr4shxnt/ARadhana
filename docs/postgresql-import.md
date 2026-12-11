@@ -24,6 +24,8 @@ On 2026-12-11 the operator explicitly confirmed: **"No data to migrate; authoriz
 
 ## Source-to-Target Mapping Obligations
 
+Account `createdAt`/`updatedAt` values are preserved in target account columns when present and independently reconciled. Every known source record is also preserved verbatim in a private `SourceArchive` record, including timestamps of other domain entities; those source times remain audit data rather than being silently substituted for target lifecycle timestamps.
+
 | Source Collection | Target Table(s) | Preservation & Validation Rules |
 |---|---|---|
 | `users` | `users`, `legacymaps`, `milestoneobservations` | Unique email within `users`; `milestones[]` preserved as `milestoneobservations` (never arbitrarily joined by name). |
