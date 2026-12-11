@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 05
-current_phase_name: Compass and AR stability
+current_phase: 06
+current_phase_name: Integrated tour and device validation
 status: executing
-stopped_at: Completed 05-03; executing 05-04 visual-anchor prototype and Phase 5 verification
-last_updated: "2026-12-11T13:02:00.000Z"
+stopped_at: Completed Phase 5 (05-01..04); executing Phase 6 Plan 06-01
+last_updated: "2026-12-11T13:06:00.000Z"
 last_activity: 2026-12-11
-last_activity_desc: Plan 05-03 complete; AR-04 GPU/video disposal and unoccluded exit controls verified (31/31 Playwright)
-state_head: 1a21f9b
+last_activity_desc: Phase 5 complete (AR-01..05 verified); advancing to Phase 6 Integrated tour and device validation
+state_head: 6dba365
 progress:
   total_phases: 6
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 27
-  completed_plans: 23
-  percent: 67
+  completed_plans: 24
+  percent: 83
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-10)
 
 **Core value:** A visitor can reliably reach and confirm the correct checkpoint, see its content, and receive the correct reward once.
-**Current focus:** Phase 05 — Compass and AR stability
+**Current focus:** Phase 06 — Integrated tour and device validation
 
 ## Current Position
 
-Phase: 05 (Compass and AR stability) — EXECUTING
-Plan: 4 of 4
+Phase: 06 (Integrated tour and device validation) — EXECUTING
+Plan: 1 of 3
 Status: Executing
-Last activity: 2026-12-11 — Plan 05-03 complete (AR-04 verified)
+Last activity: 2026-12-11 — Phase 5 complete (AR-01..05 verified)
 
-Progress: [███████░░░] 67% (milestone phases)
+Progress: [████████░░] 83% (milestone phases)
 
 ## Performance Metrics
 

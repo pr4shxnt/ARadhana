@@ -111,13 +111,13 @@ Plans:
 2. Filtering and frame scheduling demonstrate a measured jitter/response tradeoff without sensor-frequency React rerenders.
 3. Repeated waypoint/media transitions release previous resources and avoid accumulating frame loops.
 4. A representative visual-tracking prototype has documented stability/capability results and a working unsupported-device fallback.
-**Plans:** 3/4 complete; compass engine, ref-driven HUD, smooth A-Frame components, media preloader, GPU disposal, and unoccluded exit verified (31/31 Playwright), visual-anchor prototype and fallback next.
+**Plans:** 4/4 complete; all 5 Phase 5 requirements (AR-01..05) verified (10/10 unit traces, 33/33 Playwright, 32/32 server PG/WS). Completed 2026-12-11.
 
 Plans:
 - [x] 05-01-PLAN.md — Tilt/rotation-compensated compass math, source arbitration and time-aware smoothing traces
 - [x] 05-02-PLAN.md — Ref-driven HUD, A-Frame camera/video components and zero-rerender Playwright proof
 - [x] 05-03-PLAN.md — Waypoint media preparation, Three.js/video GPU disposal and unoccluded exit controls
-- [ ] 05-04-PLAN.md — Vendored bundle audit, representative visual-anchor prototype and fallback verification
+- [x] 05-04-PLAN.md — Vendored bundle audit, representative visual-anchor prototype and fallback verification
 **Planning notes:** Evaluate the existing 0.8 camera setting against lower/time-aware smoothing; prototype visual tracking before committing to an SDK or universal browser promise.
 
 ### Phase 6: Integrated tour and device validation
