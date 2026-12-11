@@ -1075,7 +1075,7 @@
         },
         {
           "file": "client/tests/sensors.spec.ts",
-          "testName": "sensor GPS denied unavailable timeout inject and recover without invented feedback"
+          "testName": "sensor GPS denied unavailable timeout inject visible recovery banners and recover on fresh fix"
         },
         {
           "file": "client/tests/sensors.spec.ts",
