@@ -10,6 +10,8 @@
 
 ### Fresh-start revalidation — 2026-12-11
 
+After the user passed UAT, required source review identified five preservation defects in dormant import tooling. All five were repaired and verified: non-mutating permission checks, exclusive source-safe outputs, account timestamps/full archives, complete persisted projections, and cleanup refusal after later activity. See `02-REVIEW-FIX.md` for commits and regressions. Full affected foundation rerun passed **44/44 tests across 12 files in 236.58s**, with staging build passing; retained server/browser source was unchanged and its earlier **17/17 + 25/25** results remain valid (**86 total cases**). No retained dataset was touched.
+
 All ten commands below were rerun successfully after recreating the isolated PostgreSQL cluster and synthetic MongoDB service (`127.0.0.1:55433`). Foundation: **41/41** tests in **190.08s**, server baseline: **17/17** in **4.43s**, browser baseline: **25/25** in **59.9s**; no skipped tests. Both server builds, inventory verification, client lint (zero warnings), test lint, test typecheck and client production build passed. The client build emitted the existing >500 kB chunk-size advisory; browser error-path tests deliberately logged vendor-load failures. These are not a zero-warning build claim. Raw local logs are under `/tmp/aradhana-pg-phase02/`; no private retained data is present.
 
 The table below preserves the earlier run's individual command timings; they are historical, not timings measured by this revalidation. The remaining UAT step is human review of this report and the fresh-start scope decision, not another retained-source selection.

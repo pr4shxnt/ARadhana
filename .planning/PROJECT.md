@@ -14,6 +14,9 @@ A visitor can reliably reach and confirm the correct checkpoint, see its content
 
 ### Validated
 
+- ✓ Phase 2 PostgreSQL/EFC foundation: 22-table schema, bounded runtime, versioned migrations, integrity/catalog/drift checks and repeatable seeds.
+- ✓ Synthetic import/reconciliation/recovery with five preservation fixes and 44/44 foundation cases. User approved fresh start (no data to migrate), passed UAT; canonical verification fresh/passed. No actual-source rehearsal claimed.
+
 - ✓ Phase 1 baseline: zero-warning lint, both builds, 17 real HTTP/Mongo tests, 25 controlled-browser tests and exhaustive feature inventory; human editorial review approved — Phase 1.
 
 - ✓ Existing React routing, RTK Query data layer and EFC file-based backend are present — code inspection.
@@ -24,9 +27,6 @@ These are implementation/baseline observations, not evidence that every existing
 
 ### Active
 
-- [ ] Introduce a reproducible PostgreSQL environment and versioned migrations through EFC.
-- [ ] Use relational models and constraints for places, waypoints, progress, visits, quizzes, attempts, balances and reward events.
-- [ ] Preserve any existing data through an explicit, tested legacy-ID and reference mapping; provide rehearsal and rollback evidence.
 - [ ] Port auth, admin, reporting and seed/repair code without breaking client contracts.
 - [ ] Make checkpoint, quiz, award and redemption operations atomic and retry-safe under concurrent requests.
 - [ ] Share accepted location state across AR, navigation and server telemetry.
@@ -74,7 +74,7 @@ These are implementation/baseline observations, not evidence that every existing
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| PostgreSQL with EFC `defineTable` | Domain relationships, constraints and transactional workflows fit relational storage | Selected; implementation pending |
+| PostgreSQL with EFC `defineTable` | Domain relationships, constraints and transactional workflows fit relational storage | Foundation verified; runtime migration starts Phase 3 |
 | Keep Redis/BullMQ | Existing email queue is independent of persistence migration | Selected |
 | Explicit EFC runtime configuration | EFC 0.12.1 does not read application environment variables automatically | Implemented; smoke checks passed |
 | Local guidance, server-authoritative rewards | Keep navigation responsive while preserving business validation | Planned |
@@ -88,4 +88,4 @@ These are implementation/baseline observations, not evidence that every existing
 After each phase, update validated/active requirements, decisions, risks and the current product description. Mark a capability validated only with evidence. At milestone close, review the core value, deferred items, data-conversion status and device results; preserve the audit trail in requirements and verification documents.
 
 ---
-*Last updated: 2026-12-10 after Phase 1 verification and human approval*
+*Last updated: 2026-12-11 after Phase 2 verification and human approval*

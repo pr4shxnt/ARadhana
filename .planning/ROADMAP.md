@@ -7,7 +7,7 @@ Improve the existing heritage-tour application through six sequential phases: es
 ## Phases
 
 - [x] **Phase 1: Verified baseline** — Establish reproducible checks for existing application behavior and browser sensor inputs before migration and tracking changes. (completed 2026-12-10)
-- [ ] **Phase 2: PostgreSQL relational foundation** — Provide a reproducible relational schema, migrations, safe sample seeds and a verified source-data conversion rehearsal.
+- [x] **Phase 2: PostgreSQL relational foundation** — Provide a reproducible relational schema, migrations, safe sample seeds and a verified source-data conversion rehearsal. (completed 2026-12-11)
 - [ ] **Phase 3: Application migration and consistent rewards** — Run retained application journeys on PostgreSQL and make progress, quiz and redemption effects atomic and retry-safe.
 - [ ] **Phase 4: Shared GPS pipeline and stable arrival** — Provide responsive local guidance from one quality-aware location source and reliable server-validated checkpoint arrival.
 - [ ] **Phase 5: Compass and AR stability** — Improve held-phone orientation and media presentation, and establish a viable visual-anchor strategy with fallback.
@@ -50,7 +50,7 @@ Plans:
 2. Database tests reject orphan/duplicate/invalid domain records and verify required fields and validated constraints.
 3. Coordinates and waypoint ordering obey the target schema.
 4. Repeating seeds preserves existing activity; import rehearsal reports ID mappings, reconciliation results and recovery steps.
-**Plans:** 6/6 plans complete; all ten composite gate commands revalidated (83/83 tests). Operator resolved 02-06-02 by confirming no data to migrate and authorizing fresh PostgreSQL start. DB-07 closed for that scope; Phase 2 awaits UAT report-review confirmation.
+**Plans:** 6/6 complete; UAT 11/11 passed, canonical verification 18/18 fresh/passed, zero open security threats. Five preservation review fixes passed 44/44 foundation cases; unchanged baselines passed 17/17 server +25/25 browser. Fresh-start scope explicitly approved; no actual-source rehearsal claimed. Completed 2026-12-11.
 
 Plans:
 - [x] 02-01-PLAN.md — Isolated PostgreSQL bootstrap, safe fixtures and guarded CLI
@@ -71,7 +71,7 @@ Plans:
 2. Concurrent visit/quiz requests create one eligible award and a consistent corresponding event/attempt.
 3. Concurrent redemptions cannot overspend; retrying a request returns its existing result without a second deduction.
 4. Balances reconcile to event history and injected failures roll back related writes; reports use bounded relational queries.
-**Plans:** 0/6 plans executed (planned in 6 sequential waves; awaits Phase 2 UAT acceptance before execution).
+**Plans:** 0/6 executed; ready for authorized sequential execution after Phase 2 closure.
 
 Plans:
 - [ ] 03-01-PLAN.md — PostgreSQL runtime cutover, defineTable models, opaque IDs and auth/user flows
@@ -145,7 +145,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Verified baseline | 4/4 | Complete    | 2026-12-10 |
-| 2. PostgreSQL relational foundation | 6/6 | Awaiting UAT | — |
+| 2. PostgreSQL relational foundation | 6/6 | Complete    | 2026-12-11 |
 | 3. Application migration and consistent rewards | 0/6 | Planned | — |
 | 4. Shared GPS pipeline and stable arrival | 0/4 | Planned | — |
 | 5. Compass and AR stability | 0/4 | Planned | — |
