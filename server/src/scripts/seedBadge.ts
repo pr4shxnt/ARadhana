@@ -1,34 +1,30 @@
-import mongoose from 'mongoose';
-import { VisitingPlace } from '../model/VisitingPlace.js';
-import type { VisitingPlaceDocument } from '../model/VisitingPlace.js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { seedPlaceBadge, withScriptPool, type SeedBadgeResult } from '../lib/seedRuntime.js';
 
-process.loadEnvFile?.();
-
-const DATABASE_URL = process.env.DATABASE_URL || 'mongodb://localhost:27017/server';
-const badge = process.env.SEED_BADGE_URL || 'https://res.cloudinary.com/drddkl4on/image/upload/v1783705278/hack_x_logo-CXqxm56r_ua1rmb.png';
-
-// find()'s type signature doesn't intersect `& { id: string }` the way findById/findOne/create do,
-// even though the runtime always attaches id (see normalise() in the framework's model.ts).
-type WithId<T> = T & { id: string };
-
-async function main() {
-  await mongoose.connect(DATABASE_URL);
-
-  const places = (await VisitingPlace.find({})) as WithId<VisitingPlaceDocument>[];
-  if (places.length === 0) {
-    console.log('[seed] No visiting places found — create one first.');
-    return;
-  }
-
-  const first = places[0];
-  await VisitingPlace.update(first.id, { badge });
-  console.log(`[seed] Badge set on "${first.name}" (id: ${first.id})`);
-  console.log(`[seed] → ${badge}`);
+export async function runSeedBadge(
+  env: Record<string, string | undefined> = process.env,
+): Promise<SeedBadgeResult> {
+  return withScriptPool((pool) => seedPlaceBadge(pool, env), env);
 }
 
-main()
-  .catch((err) => {
-    console.error('[seed] Failed:', err);
-    process.exitCode = 1;
-  })
-  .finally(() => mongoose.disconnect());
+const isEntrypoint =
+  Boolean(process.argv[1]) && path.resolve(process.argv[1]!) === fileURLToPath(import.meta.url);
+
+if (isEntrypoint) {
+  if (!process.env.DATABASE_URL && process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
+    process.loadEnvFile?.();
+  }
+  runSeedBadge(process.env)
+    .then((result) => {
+      if (!result.updated) {
+        console.log('[seed:badge] No visiting places found — create one first.');
+        return;
+      }
+      console.log(`[seed:badge] Badge set on "${result.placeName}" (id: ${result.placeId})`);
+    })
+    .catch((err) => {
+      console.error('[seed:badge] Failed:', err instanceof Error ? err.message : err);
+      process.exitCode = 1;
+    });
+}

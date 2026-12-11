@@ -27,9 +27,14 @@ export async function startPgHttp(url: string) {
   return {
     wsUrl: `ws://127.0.0.1:${port}/ws/pathfinder`,
     emails,
-    async request(path: string, options: { method?: string; body?: unknown; jar?: CookieJar; cookie?: string } = {}) {
+    async request(path: string, options: { method?: string; body?: unknown; jar?: CookieJar; cookie?: string; headers?: Record<string, string> } = {}) {
       const response = await fetch(`http://127.0.0.1:${port}/v1/api${path}`, {
-        method: options.method ?? 'GET', headers: { 'Content-Type': 'application/json', Cookie: options.cookie ?? options.jar?.header() ?? '' },
+        method: options.method ?? 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: options.cookie ?? options.jar?.header() ?? '',
+          ...(options.headers ?? {}),
+        },
         body: options.body === undefined ? undefined : JSON.stringify(options.body), signal: AbortSignal.timeout(5_000),
       });
       options.jar?.absorb(response.headers);

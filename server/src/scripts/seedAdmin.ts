@@ -1,40 +1,29 @@
-import mongoose from 'mongoose';
-import bcrypt from 'bcrypt';
-import { Admin } from '../model/Admin.js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { seedAdminAccount, withScriptPool, type SeedAdminResult } from '../lib/seedRuntime.js';
 
-process.loadEnvFile?.();
-
-const DATABASE_URL = process.env.DATABASE_URL || 'mongodb://localhost:27017/server';
-const email = process.env.SEED_ADMIN_EMAIL || 'admin@admin.com';
-const password = process.env.SEED_ADMIN_PASSWORD || 'admin';
-const name = process.env.SEED_ADMIN_NAME || 'Super Admin';
-
-async function main() {
-  await mongoose.connect(DATABASE_URL);
-
-  const existing = await Admin.findOne({ email });
-  if (existing) {
-    console.log(`[seed] Admin already exists: ${email}`);
-    return;
-  }
-
-  const hashed = await bcrypt.hash(password, 10);
-  const admin = await Admin.create({
-    name,
-    email,
-    password: hashed,
-    role: 'admin',
-    permissions: ['*'],
-    isActive: true,
-  });
-
-  console.log(`[seed] Admin created: ${admin.email} (id: ${admin.id})`);
-  console.log(`[seed] Password: ${password}`);
+export async function runSeedAdmin(
+  env: Record<string, string | undefined> = process.env,
+): Promise<SeedAdminResult> {
+  return withScriptPool((pool) => seedAdminAccount(pool, env), env);
 }
 
-main()
-  .catch((err) => {
-    console.error('[seed] Failed:', err);
-    process.exitCode = 1;
-  })
-  .finally(() => mongoose.disconnect());
+const isEntrypoint =
+  Boolean(process.argv[1]) && path.resolve(process.argv[1]!) === fileURLToPath(import.meta.url);
+
+if (isEntrypoint) {
+  if (!process.env.DATABASE_URL && process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
+    process.loadEnvFile?.();
+  }
+  runSeedAdmin(process.env)
+    .then((result) => {
+      // Never print passwords, hashes, tokens, or connection URLs.
+      console.log(
+        `[seed:admin] ${result.created ? 'created' : 'preserved'} admin ${result.email} (id: ${result.id})`,
+      );
+    })
+    .catch((err) => {
+      console.error('[seed:admin] Failed:', err instanceof Error ? err.message : err);
+      process.exitCode = 1;
+    });
+}
