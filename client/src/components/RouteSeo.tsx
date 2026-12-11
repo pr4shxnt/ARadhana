@@ -13,6 +13,7 @@ const DEFAULT_DESCRIPTION =
   "Explore Nepal's heritage landmarks and campuses with ARadhana: GPS-guided augmented reality checkpoints, interactive 3D sculptures, stories, quizzes, badges, and rewards.";
 
 function resolveRouteSeo(pathname: string): RouteSeoMeta {
+  if (pathname === '/onboarding') return { title: `Complete your profile | ${SITE_NAME}`, description: 'Complete your ARadhana explorer profile.', robots: 'noindex, nofollow' };
   if (pathname === "/login") {
     return {
       title: `Sign In | ${SITE_NAME}`,

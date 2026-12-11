@@ -12,6 +12,9 @@ export const User = defineTable('User', {
   ...credentials, role: { type: 'string', required: true, default: 'user' },
   avatar: { type: 'string' }, isVerified: { type: 'boolean', required: true, default: false },
   verifyToken: { type: 'string' },
+  username: { type: 'string', unique: true },
+  phone: { type: 'string' },
+  onboardingCompletedAt: { type: 'date' },
 });
 export const Admin = defineTable('Admin', {
   ...credentials, role: { type: 'string', required: true, default: 'admin' },

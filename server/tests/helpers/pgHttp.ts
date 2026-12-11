@@ -2,8 +2,10 @@ import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { CookieJar } from './http.js';
+import { applyRuntimeMigrations } from './runtimeMigrations.js';
 export { CookieJar };
 export async function startPgHttp(url: string, extraEnv: Record<string, string> = {}) {
+  await applyRuntimeMigrations(url);
   const child = fork(fileURLToPath(new URL('./pg-runtime.mjs', import.meta.url)), [], {
     cwd: fileURLToPath(new URL('../../dist', import.meta.url)),
     env: { PATH: process.env.PATH, NODE_ENV: 'test', DATABASE_URL: url,

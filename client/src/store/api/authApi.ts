@@ -5,6 +5,11 @@ export interface AuthUser {
   id: string;
   role: string;
   email: string;
+  name?: string;
+  avatar?: string | null;
+  username?: string | null;
+  phone?: string | null;
+  onboardingCompletedAt?: string | null;
 }
 
 interface MessageResponse {
@@ -20,6 +25,8 @@ interface RegisterRequest {
   name: string;
   email: string;
   password: string;
+  username?: string;
+  phone?: string;
 }
 
 interface RegisterResponse extends MessageResponse {

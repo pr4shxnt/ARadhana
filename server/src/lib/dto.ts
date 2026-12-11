@@ -17,6 +17,8 @@ export function accountDto(account: User | Admin) {
   return {
     id: account.id, name: account.name, email: account.email, role: account.role,
     isActive: account.isActive, createdAt: account.createdAt, updatedAt: account.updatedAt,
-    ...('isVerified' in account ? { isVerified: account.isVerified, avatar: account.avatar ?? null } : {}),
+    ...('isVerified' in account ? { isVerified: account.isVerified, avatar: account.avatar ?? null,
+      username: account.username ?? null, phone: account.phone ?? null,
+      onboardingCompletedAt: account.onboardingCompletedAt ?? null } : {}),
   };
 }

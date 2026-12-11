@@ -14,6 +14,8 @@ const RegisterPage = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -41,7 +43,7 @@ const RegisterPage = () => {
       return;
     }
     try {
-      await register({ name, email, password }).unwrap();
+      await register({ name, email, password, ...(username.trim() ? { username } : {}), ...(phone.trim() ? { phone } : {}) }).unwrap();
       setSuccess(true);
       setTimeout(() => navigate("/login"), 2000);
     } catch {
@@ -122,6 +124,13 @@ const RegisterPage = () => {
               <input
                 type="text"
                 id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                minLength={3}
+                maxLength={30}
+                pattern="[A-Za-z0-9_]{3,30}"
+                title="3–30 letters, numbers or underscores"
                 placeholder="johndoe88"
                 className="w-full bg-white/50 dark:bg-white/5 border border-stone-200 dark:border-white/10 text-stone-900 dark:text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-highlight1 focus:ring-2 focus:ring-highlight1/50 transition-all placeholder-stone-400 dark:placeholder-stone-500 shadow-sm"
               />
@@ -136,7 +145,10 @@ const RegisterPage = () => {
               <input
                 type="tel"
                 id="phone"
-                placeholder="+1 234 567 890"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                autoComplete="tel"
+                placeholder="+977 9801234567"
                 className="w-full bg-white/50 dark:bg-white/5 border border-stone-200 dark:border-white/10 text-stone-900 dark:text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:border-highlight1 focus:ring-2 focus:ring-highlight1/50 transition-all placeholder-stone-400 dark:placeholder-stone-500 shadow-sm"
               />
             </div>

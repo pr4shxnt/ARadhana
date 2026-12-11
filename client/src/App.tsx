@@ -5,6 +5,7 @@ import {
 } from "react-router-dom";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import OnboardingPage from './pages/OnboardingPage';
 import DashboardPage from "./pages/DashboardPage";
 import ProfilePage from "./pages/ProfilePage";
 import SettingsPage from "./pages/SettingsPage";
@@ -36,6 +37,10 @@ const router = createBrowserRouter([
       {
         path: "/register",
         element: <RegisterPage />,
+      },
+      {
+        path: '/onboarding',
+        element: <ProtectedRoute roles={['user']} allowIncomplete><OnboardingPage /></ProtectedRoute>,
       },
       {
         element: (

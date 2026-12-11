@@ -8,7 +8,12 @@ export function identityRoute(handler: (req: Request, res: Response) => Promise<
     try { await handler(req, res); }
     catch (error) {
       const code = postgresCode(error);
-      if (code === '23505') { res.status(409).json({ error: 'Email already in use' }); return; }
+      if (code === '23505') {
+        // EFC may wrap native errors. Never include the conflicting private value.
+        const isUsername = (value: unknown): boolean => !!value && typeof value === 'object' &&
+          (('constraint' in value && value.constraint === 'users_username_key') || ('message' in value && typeof value.message === 'string' && value.message.includes('users_username_key')) || ('cause' in value && isUsername(value.cause)));
+        res.status(409).json({ error: isUsername(error) ? 'Username is already taken' : 'Email already in use' }); return;
+      }
       if (code === '23503') { res.status(409).json({ error: 'Account has retained history and cannot be deleted' }); return; }
       if (code === '22P02' || code === '23514' || code === '23502') { res.status(400).json({ error: 'Invalid account data' }); return; }
       next(error);
