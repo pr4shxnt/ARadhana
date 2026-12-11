@@ -1,7 +1,9 @@
 import { requireAuth } from 'express-file-cluster/auth';
-import type { Request, Response } from 'express';
-import { VisitingPlace } from '../../model/VisitingPlace.js';
 import type { RouteMeta } from 'express-file-cluster';
+import { Place } from '../../model/Content.js';
+import { authIdentity, assertAuthUuid } from '../../lib/ids.js';
+import { placeDto } from '../../lib/dto.js';
+import { contentRoute, placeInput } from '../../lib/content.js';
 
 export const meta: RouteMeta = {
   GET: {
@@ -15,22 +17,13 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('user', 'admin')];
-
-export const GET = async (_req: Request, res: Response) => {
-  const places = await VisitingPlace.find({});
-  res.json({ places });
-};
-
-export const POST = async (req: Request, res: Response) => {
-  if ((req as any).user.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
-  const { name, description, lat, long, badge, visit_threshold_meters } = req.body;
-  if (!name || !description || !lat || !long) {
-    return res.status(400).json({ error: 'name, description, lat and long are required' });
-  }
-  if (visit_threshold_meters !== undefined && (typeof visit_threshold_meters !== 'number' || visit_threshold_meters <= 0)) {
-    return res.status(400).json({ error: 'visit_threshold_meters must be a positive number' });
-  }
-  const place = await VisitingPlace.create({ name, description, lat, long, badge, visit_threshold_meters });
-  res.status(201).json({ message: 'Place created', place });
-};
+export const middlewares = [requireAuth('user', 'admin'), assertAuthUuid];
+export const GET = contentRoute(async (_req, res) => {
+  const places = await Place.findMany({ orderBy: { createdAt: 'asc' } });
+  res.json({ places: places.map(placeDto) });
+});
+export const POST = contentRoute(async (req, res) => {
+  if (authIdentity(req).role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+  const place = await Place.create({ data: placeInput(req.body) as Parameters<typeof Place.create>[0]['data'] });
+  res.status(201).json({ message: 'Place created', place: placeDto(place) });
+});

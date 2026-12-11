@@ -1,7 +1,9 @@
 import { requireAuth } from 'express-file-cluster/auth';
-import type { Request, Response } from 'express';
-import VisitingRoutes from '../../model/VisitingRoutes.js';
 import type { RouteMeta } from 'express-file-cluster';
+import { Place, Waypoint } from '../../model/Content.js';
+import { authIdentity, assertAuthUuid, resolveEntityId } from '../../lib/ids.js';
+import { waypointDto } from '../../lib/dto.js';
+import { contentRoute, waypointInput, objectBody } from '../../lib/content.js';
 
 export const meta: RouteMeta = {
   GET: {
@@ -28,24 +30,18 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('user', 'admin')];
-
-export const GET = async (req: Request, res: Response) => {
-  const { visiting_place_id } = req.query;
-  if (!visiting_place_id || typeof visiting_place_id !== 'string') {
-    return res.status(400).json({ error: 'visiting_place_id query param is required' });
-  }
-  const routes = await VisitingRoutes.find({ visiting_place_id });
-  routes.sort((a, b) => a.index - b.index);
-  res.json({ routes });
-};
-
-export const POST = async (req: Request, res: Response) => {
-  if ((req as any).user.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
-  const { visiting_place_id, name, description, type, coordinates, media, video, model3d, index } = req.body;
-  if (!visiting_place_id || !name || !description || !type || !coordinates || index === undefined) {
-    return res.status(400).json({ error: 'visiting_place_id, name, description, type, coordinates and index are required' });
-  }
-  const route = await VisitingRoutes.create({ visiting_place_id, name, description, type, coordinates, media, video, model3d, index });
-  res.status(201).json({ message: 'Route point created', route });
-};
+export const middlewares = [requireAuth('user', 'admin'), assertAuthUuid];
+export const GET = contentRoute(async (req, res) => {
+  const place = await resolveEntityId('VisitingPlace', req.query.visiting_place_id);
+  if (!await Place.findUnique({ where: { id: place } })) return res.status(404).json({ error: 'Place not found' });
+  const routes = await Waypoint.findMany({ where: { place }, orderBy: { index: 'asc' } });
+  res.json({ routes: routes.map(waypointDto) });
+});
+export const POST = contentRoute(async (req, res) => {
+  if (authIdentity(req).role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+  const body = objectBody(req.body);
+  const place = await resolveEntityId('VisitingPlace', body.visiting_place_id);
+  if (!await Place.findUnique({ where: { id: place } })) return res.status(404).json({ error: 'Place not found' });
+  const route = await Waypoint.create({ data: { ...waypointInput(body), place } as Parameters<typeof Waypoint.create>[0]['data'] });
+  res.status(201).json({ message: 'Route point created', route: waypointDto(route) });
+});

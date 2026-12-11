@@ -1,15 +1,10 @@
 import { requireAuth } from 'express-file-cluster/auth';
-import type { Request, Response } from 'express';
-import { VisitingPlace } from '../../model/VisitingPlace.js';
-import VisitingRoutes from '../../model/VisitingRoutes.js';
-import type { RouteDocument } from '../../model/VisitingRoutes.js';
-import { UserProgress } from '../../model/UserProgress.js';
-import type { UserProgressDocument } from '../../model/UserProgress.js';
-import type { RouteMeta } from 'express-file-cluster';
-
-// find()'s type signature doesn't intersect `& { id: string }` the way findById/findOne/create do,
-// even though the runtime always attaches id (see normalise() in the framework's model.ts).
-type WithId<T> = T & { id: string };
+import { HttpError, type RouteMeta } from 'express-file-cluster';
+import { Place } from '../../model/Content.js';
+import { assertAuthUuid, resolveEntityId } from '../../lib/ids.js';
+import { placeDto } from '../../lib/dto.js';
+import { contentRoute, placeInput } from '../../lib/content.js';
+import { withPgTransaction } from '../../lib/pgTx.js';
 
 export const meta: RouteMeta = {
   GET: {
@@ -29,35 +24,32 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('admin')];
-
-export const GET = async (req: Request, res: Response) => {
-  const place = await VisitingPlace.findById(req.params.id);
+export const middlewares = [requireAuth('admin'), assertAuthUuid];
+export const GET = contentRoute(async (req, res) => {
+  const id = await resolveEntityId('VisitingPlace', req.params.id);
+  const place = await Place.findUnique({ where: { id } });
   if (!place) return res.status(404).json({ error: 'Place not found' });
-  res.json({ place });
-};
-
-export const PUT = async (req: Request, res: Response) => {
-  const { name, description, lat, long, badge, visit_threshold_meters } = req.body;
-  if (visit_threshold_meters !== undefined && (typeof visit_threshold_meters !== 'number' || visit_threshold_meters <= 0)) {
-    return res.status(400).json({ error: 'visit_threshold_meters must be a positive number' });
-  }
-  const updated = await VisitingPlace.update(req.params.id, { name, description, lat, long, badge, visit_threshold_meters });
-  if (!updated) return res.status(404).json({ error: 'Place not found' });
-  res.json({ message: 'Place updated', place: updated });
-};
-
-export const DELETE = async (req: Request, res: Response) => {
-  const { id } = req.params;
-  const place = await VisitingPlace.findById(id);
-  if (!place) return res.status(404).json({ error: 'Place not found' });
-
-  const routes = (await VisitingRoutes.find({ visiting_place_id: id })) as WithId<RouteDocument>[];
-  await Promise.all(routes.map((r) => VisitingRoutes.delete(r.id)));
-
-  const progress = (await UserProgress.find({ visiting_place_id: id })) as WithId<UserProgressDocument>[];
-  await Promise.all(progress.map((p) => UserProgress.delete(p.id)));
-
-  await VisitingPlace.delete(id);
+  res.json({ place: placeDto(place) });
+});
+export const PUT = contentRoute(async (req, res) => {
+  const id = await resolveEntityId('VisitingPlace', req.params.id);
+  if (!await Place.findUnique({ where: { id } })) return res.status(404).json({ error: 'Place not found' });
+  const place = await Place.update({ where: { id }, data: placeInput(req.body, true) });
+  res.json({ message: 'Place updated', place: placeDto(place) });
+});
+export const DELETE = contentRoute(async (req, res) => {
+  const id = await resolveEntityId('VisitingPlace', req.params.id);
+  await withPgTransaction(async client => {
+    const found = await client.query('SELECT id FROM places WHERE id=$1 FOR UPDATE', [id]);
+    if (!found.rows.length) throw new HttpError(404, 'Place not found');
+    // Every removal rolls back if any permanent history or import mapping restricts it.
+    await client.query('DELETE FROM progresssteps WHERE place=$1', [id]);
+    await client.query('DELETE FROM progresses WHERE place=$1', [id]);
+    await client.query('DELETE FROM waypoints WHERE place=$1', [id]);
+    await client.query('DELETE FROM options WHERE question IN (SELECT q.id FROM questions q JOIN quizes z ON z.id=q.quiz WHERE z.place=$1)', [id]);
+    await client.query('DELETE FROM questions WHERE quiz IN (SELECT id FROM quizes WHERE place=$1)', [id]);
+    await client.query('DELETE FROM quizes WHERE place=$1', [id]);
+    await client.query('DELETE FROM places WHERE id=$1', [id]);
+  });
   res.json({ message: 'Place deleted' });
-};
+});

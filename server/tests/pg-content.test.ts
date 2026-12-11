@@ -1,5 +1,7 @@
 import { beforeAll, afterAll, describe, it, expect } from 'vitest';
 import bcrypt from 'bcrypt';
+import { WebSocket } from 'ws';
+import { SignJWT } from 'jose';
 import { migrated, insert } from '../postgres/tests/helpers/schema.js';
 import { startPgHttp, CookieJar } from './helpers/pgHttp.js';
 
@@ -19,7 +21,7 @@ beforeAll(async () => {
   expect((await http.request('/auth/login', { method: 'POST', jar: admin, body: { email: 'admin@content.test', password: 'content-password' } })).status).toBe(200);
   expect((await http.request('/auth/login', { method: 'POST', jar: visitor, body: { email: 'visitor@content.test', password: 'content-password' } })).status).toBe(200);
 });
-afterAll(async () => { await http?.close(); await fixture?.cleanup(); });
+afterAll(async () => { await http?.close(); await fixture?.close(); });
 
 async function place() {
   const result = await http.request('/visiting-places', { method: 'POST', jar: admin, body: { name: 'Courtyard', description: 'Tour', lat: '0', long: '85.3', visit_threshold_meters: 12 } });
@@ -68,9 +70,24 @@ describe('pg content', () => {
     const p = await place();
     const waypoint = await insert(fixture.db, 'waypoints', { place: p.id, name: 'Historic', description: 'Visited', type: 'node', lat: 0, long: 85.3, index: 0 });
     await insert(fixture.db, 'visits', { user: userId, waypoint: waypoint.id, waypoint_type: 'node', visited_at: new Date() });
-    expect((await http.request(`/visiting-routes/${waypoint.id}`, { method: 'DELETE', jar: admin })).status).toBe(409);
-    expect((await http.request(`/visiting-places/${p.id}`, { method: 'DELETE', jar: admin })).status).toBe(409);
+    const removedWaypoint = await http.request(`/visiting-routes/${waypoint.id}`, { method: 'DELETE', jar: admin });
+    expect(removedWaypoint, JSON.stringify(removedWaypoint.body)).toMatchObject({ status: 409 });
+    const removed = await http.request(`/visiting-places/${p.id}`, { method: 'DELETE', jar: admin });
+    expect(removed, JSON.stringify(removed.body)).toMatchObject({ status: 409 });
     expect((await fixture.db.query('SELECT count(*)::int AS n FROM waypoints WHERE place=$1', [p.id])).rows[0].n).toBe(1);
     const empty = await place(); expect((await http.request(`/visiting-places/${empty.id}`, { method: 'DELETE', jar: admin })).status).toBe(200);
+  });
+  it('resolves entity-qualified legacy bookmarks and updates/deletes unreferenced waypoints', async () => {
+    const p = await place();
+    const made = await http.request('/visiting-routes', { method: 'POST', jar: admin, body: { ...point(0), visiting_place_id: p.id } });
+    const manifest = await insert(fixture.db, 'importmanifests', { source: 'content-bookmarks', snapshot_digest: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', captured_at: new Date(), status: 'reconciled', counts: {}, provenance: { synthetic: true } });
+    const legacyPlace = '66a000000000000000000010'; const legacyWaypoint = '66a000000000000000000011';
+    for (const [entity, legacy_id, target, id] of [['VisitingPlace', legacyPlace, 'place', p.id], ['VisitingRoutes', legacyWaypoint, 'waypoint', made.body.route.id]]) await insert(fixture.db, 'legacymaps', { manifest: manifest.id, source: 'content-bookmarks', entity, legacy_id, [target]: id, provenance: { synthetic: true } });
+    expect((await http.request(`/visiting-places/${legacyPlace}`, { jar: admin })).body.place.id).toBe(p.id);
+    expect((await http.request(`/visiting-routes/${legacyWaypoint}`, { jar: visitor })).body.route.id).toBe(made.body.route.id);
+    expect((await http.request(`/visiting-routes?visiting_place_id=${legacyPlace}`, { jar: visitor })).body.routes).toHaveLength(1);
+    const free = await http.request('/visiting-routes', { method: 'POST', jar: admin, body: { ...point(1), visiting_place_id: p.id } });
+    expect((await http.request(`/visiting-routes/${free.body.route.id}`, { method: 'PUT', jar: admin, body: { coordinates: { lat: '-1', long: '2' } } })).body.route.coordinates).toEqual({ lat: '-1', long: '2' });
+    expect((await http.request(`/visiting-routes/${free.body.route.id}`, { method: 'DELETE', jar: admin })).status).toBe(200);
   });
 });

@@ -1,8 +1,10 @@
 import { requireAuth } from 'express-file-cluster/auth';
-import type { Request, Response } from 'express';
-import { VisitingPlace } from '../../model/VisitingPlace.js';
-import VisitingRoutes from '../../model/VisitingRoutes.js';
-import type { RouteMeta } from 'express-file-cluster';
+import { HttpError, type RouteMeta } from 'express-file-cluster';
+import { Place, type Waypoint as WaypointRecord } from '../../model/Content.js';
+import { assertAuthUuid, resolveEntityId } from '../../lib/ids.js';
+import { waypointDto } from '../../lib/dto.js';
+import { contentRoute, waypointInput, objectBody } from '../../lib/content.js';
+import { withPgTransaction } from '../../lib/pgTx.js';
 
 export const meta: RouteMeta = {
   POST: {
@@ -19,29 +21,23 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('admin')];
-
-export const POST = async (req: Request, res: Response) => {
-  const { visiting_place_id, points } = req.body;
-  if (!visiting_place_id || !Array.isArray(points) || points.length === 0) {
-    return res.status(400).json({ error: 'visiting_place_id and a non-empty points array are required' });
-  }
-
-  const place = await VisitingPlace.findById(visiting_place_id);
-  if (!place) return res.status(404).json({ error: 'Visiting place not found' });
-
-  const created: unknown[] = [];
-  const failed: { index: number; error: string }[] = [];
-
-  for (let i = 0; i < points.length; i++) {
-    const point = points[i];
-    try {
-      const route = await VisitingRoutes.create({ ...point, visiting_place_id });
-      created.push(route);
-    } catch (err) {
-      failed.push({ index: i, error: err instanceof Error ? err.message : 'Unknown error' });
+export const middlewares = [requireAuth('admin'), assertAuthUuid];
+export const POST = contentRoute(async (req, res) => {
+  const body = objectBody(req.body);
+  if (!Array.isArray(body.points) || body.points.length === 0 || body.points.length > 1000) throw new HttpError(400, 'A non-empty points array (maximum 1000) is required');
+  const place = await resolveEntityId('VisitingPlace', body.visiting_place_id);
+  if (!await Place.findUnique({ where: { id: place } })) return res.status(404).json({ error: 'Visiting place not found' });
+  const points = body.points.map(point => waypointInput(point));
+  const orders = new Set(points.map(point => point.index));
+  if (orders.size !== points.length) throw new HttpError(409, 'Duplicate waypoint order');
+  const created = await withPgTransaction(async client => {
+    const rows: WaypointRecord[] = [];
+    for (const point of points) {
+      const row = await client.query<WaypointRecord>('INSERT INTO waypoints (place,name,description,type,lat,long,index,media,video,model3d) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *',
+        [place,point.name,point.description,point.type,point.lat,point.long,point.index,point.media ?? null,point.video ?? null,point.model3d ?? null]);
+      rows.push(row.rows[0]);
     }
-  }
-
-  res.status(201).json({ created, failed });
-};
+    return rows;
+  });
+  res.status(201).json({ created: created.map(waypointDto), failed: [] });
+});
