@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 04
-current_phase_name: Shared GPS pipeline and stable arrival
+current_phase: 05
+current_phase_name: Compass and AR stability
 status: executing
-stopped_at: Completed 04-01 and 04-02; executing 04-03 single-watch GpsSession and Pathfinder wiring
-last_updated: "2026-12-11T12:42:00.000Z"
+stopped_at: Completed Phase 4 (04-01..04); executing Phase 5 Plan 05-01
+last_updated: "2026-12-11T12:49:00.000Z"
 last_activity: 2026-12-11
-last_activity_desc: Plans 04-01 and 04-02 complete; GPS-04 verified on real PostgreSQL WebSockets
-state_head: b7bc000
+last_activity_desc: Phase 4 complete (GPS-01..06 verified); advancing to Phase 5 Compass and AR stability
+state_head: 905d364
 progress:
   total_phases: 6
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 27
-  completed_plans: 18
-  percent: 50
+  completed_plans: 20
+  percent: 67
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-10)
 
 **Core value:** A visitor can reliably reach and confirm the correct checkpoint, see its content, and receive the correct reward once.
-**Current focus:** Phase 04 — Shared GPS pipeline and stable arrival
+**Current focus:** Phase 05 — Compass and AR stability
 
 ## Current Position
 
-Phase: 04 (Shared GPS pipeline and stable arrival) — EXECUTING
-Plan: 3 of 4
+Phase: 05 (Compass and AR stability) — EXECUTING
+Plan: 1 of 4
 Status: Executing
-Last activity: 2026-12-11 — Plans 04-01 & 04-02 complete (GPS-04 verified)
+Last activity: 2026-12-11 — Phase 4 complete (GPS-01..06 verified)
 
-Progress: [█████░░░░░] 50% (milestone phases)
+Progress: [███████░░░] 67% (milestone phases)
 
 ## Performance Metrics
 

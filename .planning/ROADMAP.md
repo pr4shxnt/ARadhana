@@ -92,13 +92,13 @@ Plans:
 2. Stale/inaccurate/impossible samples are handled visibly and are not used to grant completion.
 3. Network delay and reordered messages cannot regress guidance or authorize against an obsolete fix.
 4. Boundary replay demonstrates dwell/hysteresis without prompt chatter, and interruption/reconnect/session teardown cases recover cleanly.
-**Plans:** 2/4 complete; pure ENU GPS filter/arrival/local guidance and server WS validation/coalescing verified, single-watch Pathfinder session wiring next.
+**Plans:** 4/4 complete; all 6 Phase 4 requirements (GPS-01..06) verified (5/5 unit traces, 28/28 Playwright, 32/32 server PG/WS). Completed 2026-12-11.
 
 Plans:
 - [x] 04-01-PLAN.md — Pure ENU GPS filter, local guidance and dwell/hysteresis arrival traces
 - [x] 04-02-PLAN.md — Server WS location validation, fix-age/accuracy policy and coalesced ordering
-- [ ] 04-03-PLAN.md — Single-watch GpsSession, AR camera bridge removal of duplicate watch and recovery UI
-- [ ] 04-04-PLAN.md — GPS pipeline evidence report and full Phase 4 regression gate
+- [x] 04-03-PLAN.md — Single-watch GpsSession, AR camera bridge removal of duplicate watch and recovery UI
+- [x] 04-04-PLAN.md — GPS pipeline evidence report and full Phase 4 regression gate
 **Planning notes:** Tune filter/arrival policy using Phase 1 traces; preserve raw metadata and separate display easing from reward validation.
 
 ### Phase 5: Compass and AR stability
