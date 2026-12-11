@@ -143,7 +143,7 @@ const DEFAULT_RECOVERY_GUIDANCE = [
   'Default recovery preserves the source database unchanged and keeps manifest/archive rows intact for inspection.',
   'If an import fails mid-run, inspect importmanifests.status and provenance.failedStep before retrying with the identical immutable snapshot.',
   'Never reuse a destination after source mutations; provision a fresh owned PostgreSQL schema and rerun migrate before importing a new snapshot.',
-  'To clean up only import-owned rows on a test/rehearsal schema, run cleanupImportOwnedRows(targetUrl, sourceId); never drop retained/source databases.',
+  'Cleanup requires cleanupImportOwnedRows(targetUrl, sourceId, originalConversionPlan), an unchanged reconciled target and exclusive write protection; divergence preserves all rows. Never drop retained/source databases.',
 ];
 
 export async function runImport(args: ImportCliArgs): Promise<{ exitCode: number; report: RedactedRehearsalReport }> {

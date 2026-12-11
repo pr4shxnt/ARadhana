@@ -902,6 +902,7 @@ export async function applyConversionPlan(
 export async function cleanupImportOwnedRows(
   targetUrl: string,
   sourceId: string,
+  plan?: ConversionPlan,
 ): Promise<{ deletedManifests: number; deletedMappings: number }> {
   const { schema, lockClient } = await verifyOwnedTarget(targetUrl);
   const lockKey = `aradhana_pg_import:${schema}:${sourceId}`;
@@ -912,14 +913,25 @@ export async function cleanupImportOwnedRows(
       throw new ImportError('CONCURRENT_IMPORT_ACTIVE', 'Cannot clean up while an import lock is active');
     }
 
-    const manifests = (await lockClient.query(`SELECT id FROM importmanifests WHERE source = $1`, [sourceId])).rows;
+    const manifests = (await lockClient.query(`SELECT id,snapshot_digest FROM importmanifests WHERE source = $1`, [sourceId])).rows;
     if (manifests.length === 0) {
       throw new ImportError('NO_OWNED_MANIFEST', `Refusing cleanup: no ImportManifest owned by source "${sourceId}" exists`);
     }
     const manifestIds = manifests.map((m) => String(m.id));
+    if (!plan || plan.sourceId !== sourceId || !plan.promotable || manifests.length !== 1 || manifests[0]!.snapshot_digest !== plan.snapshotDigest) {
+      throw new ImportError('CLEANUP_REQUIRES_SNAPSHOT', 'Cleanup requires the original immutable conversion plan and one matching manifest');
+    }
 
     await lockClient.query('BEGIN');
     try {
+      // Freeze all destination mutation while checking the original projection.
+      // A schema marker/user mapping does not establish ownership of later
+      // activity. Any divergence refuses the entire cleanup before a deletion.
+      await lockClient.query(`LOCK TABLE users,admins,sessions,roles,places,waypoints,quizes,questions,options,progresses,progresssteps,visits,quizattempts,wallets,redemptions,rewardevents,legacymaps,sourcearchives,milestoneobservations,importmanifests IN SHARE ROW EXCLUSIVE MODE`);
+      const reconciliation = await reconcileTarget(targetUrl, plan, manifestIds[0]!);
+      if (!reconciliation.passed) {
+        throw new ImportError('CLEANUP_TARGET_DIVERGED', 'Refusing cleanup: destination differs from the immutable import; preserve later or changed activity');
+      }
       const maps = (
         await lockClient.query(
           `SELECT entity, "user", admin, session, role, place, waypoint, quiz, progress, attempt, wallet

@@ -211,7 +211,14 @@ describe('import recovery, retries, concurrency, and owned cleanup', () => {
       expect(Number((await pg.db.query(`SELECT count(*)::int AS n FROM places`)).rows[0]?.n)).toBe(3);
 
       // Cleanup deletes ONLY import-owned rows; seeded tours remain intact.
-      const cleaned = await cleanupImportOwnedRows(pg.url, plan.sourceId);
+      const importedUser = (await pg.db.query(`SELECT "user" FROM legacymaps WHERE entity='User'`)).rows[0]!.user;
+      const seededWaypoint = (await pg.db.query(`SELECT id,type FROM waypoints WHERE seed_key IS NOT NULL LIMIT 1`)).rows[0]!;
+      const laterVisit = (await pg.db.query(`INSERT INTO visits ("user",waypoint,waypoint_type,visited_at) VALUES ($1,$2,$3,now()) RETURNING id`, [importedUser,seededWaypoint.id,seededWaypoint.type])).rows[0]!;
+      await expect(cleanupImportOwnedRows(pg.url, plan.sourceId, plan)).rejects.toMatchObject({ code: 'CLEANUP_TARGET_DIVERGED' });
+      expect((await pg.db.query('SELECT id FROM visits WHERE id=$1',[laterVisit.id])).rows).toHaveLength(1);
+      expect(Number((await pg.db.query('SELECT count(*)::int AS n FROM importmanifests')).rows[0]!.n)).toBe(1);
+      await pg.db.query('DELETE FROM visits WHERE id=$1',[laterVisit.id]);
+      const cleaned = await cleanupImportOwnedRows(pg.url, plan.sourceId, plan);
       expect(cleaned.deletedManifests).toBe(1);
       expect(cleaned.deletedMappings).toBe(12);
       expect(Number((await pg.db.query(`SELECT count(*)::int AS n FROM places WHERE seed_key IS NOT NULL`)).rows[0]?.n)).toBe(2);
