@@ -4,6 +4,7 @@ import { accountDto } from '../../lib/dto.js';
 import crypto from 'node:crypto';
 import { enqueue } from 'express-file-cluster/tasks';
 import { User } from '../../model/Identity.js';
+import { identityRoute } from '../../lib/identity.js';
 import type { RouteMeta } from 'express-file-cluster';
 
 export const meta: RouteMeta = {
@@ -14,7 +15,7 @@ export const meta: RouteMeta = {
   },
 };
 
-export const POST = async (req: Request, res: Response) => {
+export const POST = identityRoute(async (req: Request, res: Response) => {
   const { name, email, password } = req.body;
   if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
     return res.status(400).json({ error: 'name, email and password are required' });
@@ -34,4 +35,4 @@ export const POST = async (req: Request, res: Response) => {
 
   const safe = accountDto(user);
   res.status(201).json({ message: 'Account created successfully', user: safe });
-};
+});

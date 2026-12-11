@@ -1,6 +1,9 @@
 import { requireAuth } from 'express-file-cluster/auth';
 import type { Request, Response } from 'express';
-import { User } from '../../../model/User.js';
+import { User } from '../../../model/Identity.js';
+import { assertAuthUuid, resolveEntityId } from '../../../lib/ids.js';
+import { accountDto } from '../../../lib/dto.js';
+import { identityRoute, requiredString } from '../../../lib/identity.js';
 import type { RouteMeta } from 'express-file-cluster';
 
 export const meta: RouteMeta = {
@@ -21,29 +24,25 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('admin')];
+export const middlewares = [requireAuth('admin'), assertAuthUuid];
 
-export const GET = async (req: Request, res: Response) => {
-  const { id } = req.params;
-  const user = await User.findById(id);
+export const GET = identityRoute(async (req, res) => {
+  const id = await resolveEntityId('User', req.params.id);
+  const user = await User.findUnique({ where: { id } });
   if (!user) return res.status(404).json({ error: 'User not found' });
-  const { password: _, ...safe } = user;
-  res.json({ user: safe });
-};
-
-export const PUT = async (req: Request, res: Response) => {
-  const { id } = req.params;
-  const { name, email, role, isActive } = req.body;
-  const updated = await User.update(id, { name, email, role, isActive });
-  if (!updated) return res.status(404).json({ error: 'User not found' });
-  const { password: _, ...safe } = updated;
-  res.json({ message: 'User updated', user: safe });
-};
-
-export const DELETE = async (req: Request, res: Response) => {
-  const { id } = req.params;
-  const user = await User.findById(id);
-  if (!user) return res.status(404).json({ error: 'User not found' });
-  await User.delete(id);
+  res.json({ user: accountDto(user) });
+});
+export const PUT = identityRoute(async (req, res) => {
+  const id = await resolveEntityId('User', req.params.id);
+  const { name, email, role, isActive } = req.body ?? {};
+  if (role !== undefined && role !== 'user') return res.status(400).json({ error: 'User accounts must have role user' });
+  if (isActive !== undefined && typeof isActive !== 'boolean') return res.status(400).json({ error: 'isActive must be boolean' });
+  const data = { ...(name !== undefined ? { name: requiredString(name, 'name') } : {}), ...(email !== undefined ? { email: requiredString(email, 'email') } : {}), ...(isActive !== undefined ? { isActive } : {}) };
+  const updated = await User.update({ where: { id }, data });
+  res.json({ message: 'User updated', user: accountDto(updated) });
+});
+export const DELETE = identityRoute(async (req, res) => {
+  const id = await resolveEntityId('User', req.params.id);
+  await User.delete({ where: { id } });
   res.json({ message: `User ${id} deleted` });
-};
+});

@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { enqueue } from 'express-file-cluster/tasks';
-import { User } from '../../model/User.js';
+import { User } from '../../model/Identity.js';
 import type { RouteMeta } from 'express-file-cluster';
 
 export const meta: RouteMeta = {
@@ -21,21 +21,22 @@ export const GET = async (req: Request, res: Response) => {
   const { token } = req.query;
   if (!token || typeof token !== 'string') return res.status(400).json({ error: 'token is required' });
 
-  const user = await User.findOne({ verifyToken: token });
+  const user = await User.findFirst({ where: { verifyToken: token } });
   if (!user) return res.status(400).json({ error: 'Invalid or expired verification token' });
 
-  await User.update(user.id, { isVerified: true, verifyToken: '' });
+  const claimed = await User.updateMany({ where: { id: user.id, verifyToken: token }, data: { isVerified: true, verifyToken: null } });
+  if (claimed.count !== 1) return res.status(400).json({ error: 'Invalid or expired verification token' });
   res.json({ message: 'Email verified' });
 };
 
 export const POST = async (req: Request, res: Response) => {
   const { email } = req.body;
-  if (!email) return res.status(400).json({ error: 'email is required' });
+  if (typeof email !== 'string' || !email) return res.status(400).json({ error: 'email is required' });
 
-  const user = await User.findOne({ email });
+  const user = await User.findFirst({ where: { email } });
   if (user && !user.isVerified) {
     const verifyToken = crypto.randomBytes(32).toString('hex');
-    await User.update(user.id, { verifyToken });
+    await User.update({ where: { id: user.id }, data: { verifyToken } });
     var appUrl = process.env.APP_URL || 'http://localhost:3000';
     await enqueue('SendEmail', {
       to: email,

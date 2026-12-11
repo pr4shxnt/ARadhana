@@ -1,6 +1,8 @@
 import { requireAuth } from 'express-file-cluster/auth';
 import type { Request, Response } from 'express';
-import { User } from '../../model/User.js';
+import { User } from '../../model/Identity.js';
+import { assertAuthUuid, authIdentity } from '../../lib/ids.js';
+
 import type { RouteMeta } from 'express-file-cluster';
 
 export const meta: RouteMeta = {
@@ -15,22 +17,22 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('user')];
+export const middlewares = [requireAuth('user'), assertAuthUuid];
 
 export const POST = async (req: Request, res: Response) => {
-  const { id } = (req as any).user;
+  const { id } = authIdentity(req);
   const { url } = req.body;
   if (typeof url !== 'string' || !/^https?:\/\//.test(url)) {
     return res.status(400).json({ error: 'url must be an http(s) image URL' });
   }
-  const updated = await User.update(id, { avatar: url });
+  const updated = await User.update({ where: { id: id }, data: { avatar: url } });
   if (!updated) return res.status(404).json({ error: 'User not found' });
   res.json({ message: 'Avatar updated', url });
 };
 
 export const DELETE = async (req: Request, res: Response) => {
-  const { id } = (req as any).user;
-  const updated = await User.update(id, { avatar: '' });
+  const { id } = authIdentity(req);
+  const updated = await User.update({ where: { id: id }, data: { avatar: '' } });
   if (!updated) return res.status(404).json({ error: 'User not found' });
   res.json({ message: 'Avatar removed' });
 };

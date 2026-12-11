@@ -44,6 +44,16 @@ describe('pg users', () => {
     expect(publicProfile.status).toBe(200);
     expect(publicProfile.body.user).not.toHaveProperty('email');
     expect(publicProfile.body.trips).toEqual([]);
+    const place = await insert(fixture.db, 'places', { name: 'Courtyard', description: 'Tour', lat: 27.7, long: 85.3, visit_threshold_meters: 10, visitor_count: 0 });
+    const waypoint = await insert(fixture.db, 'waypoints', { place: place.id, name: 'Gate', description: 'Milestone', type: 'milestone', lat: 27.7, long: 85.3, index: 0 });
+    const progress = await insert(fixture.db, 'progresses', { user: user.id, place: place.id });
+    await insert(fixture.db, 'progresssteps', { progress: progress.id, place: place.id, waypoint: waypoint.id, index: 0, visited: false });
+    const pending = await http.request(`/users/${user.id}`, { jar });
+    expect(pending.body.trips[0]).toMatchObject({ total_points: 1, visited_points: 0, badge_earned: false });
+    await insert(fixture.db, 'visits', { user: user.id, waypoint: waypoint.id, waypoint_type: 'milestone', visited_at: new Date() });
+    const completed = await http.request(`/users/${user.id}`, { jar });
+    expect(completed.body.trips[0]).toMatchObject({ badge_earned: true, milestones: [{ name: 'Gate', visited: false }] });
+    expect(completed.body.user.milestones).toMatchObject([{ name: 'Gate' }]);
     const exported = await http.request('/admin/users/export', { jar: await login(true) });
     expect(exported.status).toBe(200);
     expect(exported.body).toContain('Updated Visitor');

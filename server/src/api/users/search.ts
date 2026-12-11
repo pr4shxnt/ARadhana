@@ -1,6 +1,9 @@
 import { requireAuth } from 'express-file-cluster/auth';
 import type { Request, Response } from 'express';
-import { User } from '../../model/User.js';
+import { User } from '../../model/Identity.js';
+import { assertAuthUuid } from '../../lib/ids.js';
+
+import { pgPool } from '../../lib/pgTx.js';
 import type { RouteMeta } from 'express-file-cluster';
 
 export const meta: RouteMeta = {
@@ -11,28 +14,18 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('user', 'admin')];
+export const middlewares = [requireAuth('user', 'admin'), assertAuthUuid];
 
 const MAX_RESULTS = 20;
 
 export const GET = async (req: Request, res: Response) => {
-  const q = String(req.query.q ?? '').trim().toLowerCase();
-  if (q.length < 2) {
-    return res.status(400).json({ error: 'Query must be at least 2 characters.' });
-  }
-
-  const all = await User.find({});
-  const users = all
-    // Suspended accounts are hidden from the community.
-    .filter((u) => u.isActive && (u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)))
-    .slice(0, MAX_RESULTS)
-    .map((u) => ({
-      id: (u as { id?: string }).id,
-      name: u.name,
-      avatar: u.avatar ?? null,
-      milestone_count: (u.milestones ?? []).length,
-      joined: (u as { createdAt?: string | Date }).createdAt ?? null,
-    }));
-
-  res.json({ users });
+  if (typeof req.query.q !== 'string' || req.query.q.trim().length < 2 || req.query.q.length > 200) return res.status(400).json({ error: 'Query must be at least 2 characters.' });
+  const q = req.query.q.trim();
+  const all = await User.findMany({ where: { isActive: true, OR: [{ name: { contains: q, mode: 'insensitive' } }, { email: { contains: q, mode: 'insensitive' } }] }, take: MAX_RESULTS, orderBy: { id: 'asc' } });
+  const counts = await pgPool().query<{ user: string; count: number }>(`SELECT "user", count(*)::int AS count FROM (
+    SELECT v."user" FROM visits v JOIN waypoints w ON w.id=v.waypoint WHERE v."user"=ANY($1::uuid[]) AND w.type='milestone'
+    UNION ALL SELECT "user" FROM milestoneobservations WHERE "user"=ANY($1::uuid[])
+  ) m GROUP BY "user"`, [all.map(user => user.id)]);
+  const byId = new Map(counts.rows.map(row => [row.user, row.count]));
+  res.json({ users: all.map(user => ({ id: user.id, name: user.name, avatar: user.avatar ?? null, milestone_count: byId.get(user.id) ?? 0, joined: user.createdAt ?? null })) });
 };

@@ -1,7 +1,10 @@
 import { requireAuth } from 'express-file-cluster/auth';
 import type { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
-import { User } from '../../../model/User.js';
+import { User } from '../../../model/Identity.js';
+import { assertAuthUuid } from '../../../lib/ids.js';
+import { accountDto } from '../../../lib/dto.js';
+import { identityRoute, requiredString, pagination } from '../../../lib/identity.js';
 import type { RouteMeta } from 'express-file-cluster';
 
 export const meta: RouteMeta = {
@@ -17,23 +20,18 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('admin')];
+export const middlewares = [requireAuth('admin'), assertAuthUuid];
 
-export const GET = async (req: Request, res: Response) => {
-  const page = Math.max(1, Number(req.query.page) || 1);
-  const limit = Math.min(100, Number(req.query.limit) || 20);
-  const [all, total] = await Promise.all([User.find({}), User.count({})]);
-  const users = all.slice((page - 1) * limit, page * limit).map(({ password: _, ...u }) => u);
-  res.json({ users, total, page, limit });
-};
-
-export const POST = async (req: Request, res: Response) => {
-  const { name, email, password, role } = req.body;
-  if (!name || !email || !password) return res.status(400).json({ error: 'name, email and password are required' });
-  const existing = await User.findOne({ email });
-  if (existing) return res.status(409).json({ error: 'Email already in use' });
-  const hashed = await bcrypt.hash(password, 10);
-  const user = await User.create({ name, email, password: hashed, role: role ?? 'user' });
-  const { password: _, ...safe } = user;
-  res.status(201).json({ message: 'User created', user: safe });
-};
+export const GET = identityRoute(async (req, res) => {
+  const { page, limit, skip } = pagination(req);
+  const [all, total] = await Promise.all([User.findMany({ skip, take: limit, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }] }), User.count()]);
+  res.json({ users: all.map(accountDto), total, page, limit });
+});
+export const POST = identityRoute(async (req, res) => {
+  const name = requiredString(req.body?.name, 'name');
+  const email = requiredString(req.body?.email, 'email');
+  const password = requiredString(req.body?.password, 'password');
+  if (req.body?.role !== undefined && req.body.role !== 'user') return res.status(400).json({ error: 'User accounts must have role user' });
+  const user = await User.create({ data: { name, email, password: await bcrypt.hash(password, 10), role: 'user' } });
+  res.status(201).json({ message: 'User created', user: accountDto(user) });
+});

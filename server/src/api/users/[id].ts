@@ -1,7 +1,10 @@
 import { requireAuth } from 'express-file-cluster/auth';
 import type { Request, Response } from 'express';
-import { User } from '../../model/User.js';
+import { User } from '../../model/Identity.js';
 import { buildTripSummaries } from '../../lib/tripSummaries.js';
+import { assertAuthUuid, resolveEntityId } from '../../lib/ids.js';
+
+import { milestoneHistory } from '../../lib/profile.js';
 import type { RouteMeta } from 'express-file-cluster';
 
 export const meta: RouteMeta = {
@@ -18,14 +21,14 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('user', 'admin')];
+export const middlewares = [requireAuth('user', 'admin'), assertAuthUuid];
 
 export const GET = async (req: Request, res: Response) => {
-  const user = await User.findById(req.params.id);
+  const user = await User.findUnique({ where: { id: await resolveEntityId('User', req.params.id) } });
   // Suspended accounts are hidden from the community.
   if (!user || !user.isActive) return res.status(404).json({ error: 'User not found' });
 
-  const trips = await buildTripSummaries(user.id);
+  const [trips, milestones] = await Promise.all([buildTripSummaries(user.id), milestoneHistory(user.id)]);
 
   res.json({
     user: {
@@ -33,7 +36,7 @@ export const GET = async (req: Request, res: Response) => {
       name: user.name,
       avatar: user.avatar ?? null,
       joined: (user as { createdAt?: string | Date }).createdAt ?? null,
-      milestones: user.milestones ?? [],
+      milestones,
     },
     trips,
   });
