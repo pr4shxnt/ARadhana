@@ -1,8 +1,8 @@
 import { requireAuth } from 'express-file-cluster/auth';
-import type { Request, Response } from 'express';
-import { UserProgress } from '../../model/UserProgress.js';
-import { seedUserProgress } from '../../lib/proximity.js';
 import type { RouteMeta } from 'express-file-cluster';
+import { getUserProgress, seedUserProgress } from '../../lib/proximity.js';
+import { assertAuthUuid, authIdentity, resolveEntityId } from '../../lib/ids.js';
+import { contentRoute, objectBody } from '../../lib/content.js';
 
 export const meta: RouteMeta = {
   GET: {
@@ -17,22 +17,24 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('user', 'admin')];
+export const middlewares = [requireAuth('user', 'admin'), assertAuthUuid];
 
-export const GET = async (req: Request, res: Response) => {
-  const { id: userId } = (req as any).user;
-  const { visiting_place_id } = req.query;
-  if (!visiting_place_id || typeof visiting_place_id !== 'string') {
+export const GET = contentRoute(async (req, res) => {
+  const { id: userId } = authIdentity(req);
+  const rawPlaceId = req.query.visiting_place_id;
+  if (!rawPlaceId || typeof rawPlaceId !== 'string') {
     return res.status(400).json({ error: 'visiting_place_id query param is required' });
   }
-  const progress = await UserProgress.findOne({ user_id: userId, visiting_place_id });
+  const placeId = await resolveEntityId('VisitingPlace', rawPlaceId);
+  const progress = await getUserProgress(userId, placeId);
   res.json({ progress: progress ?? null });
-};
+});
 
-export const POST = async (req: Request, res: Response) => {
-  const { id: userId } = (req as any).user;
-  const { visiting_place_id } = req.body;
-  if (!visiting_place_id) return res.status(400).json({ error: 'visiting_place_id is required' });
-  const progress = await seedUserProgress(userId, visiting_place_id);
+export const POST = contentRoute(async (req, res) => {
+  const { id: userId } = authIdentity(req);
+  const body = objectBody(req.body);
+  if (!body.visiting_place_id) return res.status(400).json({ error: 'visiting_place_id is required' });
+  const placeId = await resolveEntityId('VisitingPlace', body.visiting_place_id);
+  const progress = await seedUserProgress(userId, placeId);
   res.json({ progress });
-};
+});

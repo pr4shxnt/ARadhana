@@ -28,8 +28,8 @@ export const POST = async (req: Request, res: Response) => {
 
   const newRefreshToken = crypto.randomBytes(40).toString('hex');
   const refreshTokenExpiry = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
-  const model = user ? User : Admin;
-  const claimed = await model.updateMany({ where: { id: account.id, refreshToken: token, isActive: true, refreshTokenExpiry: { gt: new Date() } }, data: { refreshToken: newRefreshToken, refreshTokenExpiry } });
+  const claimArgs = { where: { id: account.id, refreshToken: token, isActive: true, refreshTokenExpiry: { gt: new Date() } }, data: { refreshToken: newRefreshToken, refreshTokenExpiry } };
+  const claimed = user ? await User.updateMany(claimArgs) : await Admin.updateMany(claimArgs);
   if (claimed.count !== 1) return res.status(401).json({ error: 'Invalid or expired refresh token' });
 
   setRefreshCookie(res, newRefreshToken, REFRESH_TOKEN_TTL_MS);

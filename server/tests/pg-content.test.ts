@@ -117,15 +117,17 @@ describe('pg ws and progress', () => {
     const waypoint = await insert(fixture.db, 'waypoints', { place: p.id, name: 'WS gate', description: 'Gate', type: 'node', lat: 0, long: 85.3, index: 0 });
     const ticket = (await http.request('/ws/ticket', { jar: visitor })).body.ticket;
     const ws = await openSocket(`${http.wsUrl}?ticket=${encodeURIComponent(ticket)}&visiting_place_id=${p.id}`);
+    const next = frameReader(ws);
     try {
-      const missing = nextFrame(ws); ws.send(JSON.stringify({ type: 'confirm_visit', route_id: waypoint.id }));
-      expect(await missing).toMatchObject({ type: 'visit_result', confirmed: false });
-      const progress = nextFrame(ws); ws.send(JSON.stringify({ type: 'location', lat: 0, long: 85.3 }));
-      expect(await progress).toMatchObject({ type: 'progress', nextWaypoint: { id: waypoint.id, coordinates: { lat: '0', long: '85.3' } }, distanceMeters: 0, arrived: true, allVisited: false });
-      const confirmed = nextFrame(ws); ws.send(JSON.stringify({ type: 'confirm_visit', route_id: waypoint.id }));
-      expect(await confirmed).toMatchObject({ type: 'visit_result', confirmed: true, route_id: waypoint.id });
-      const invalid = nextFrame(ws); ws.send('null');
-      expect(await invalid).toMatchObject({ type: 'error' });
+      ws.send(JSON.stringify({ type: 'confirm_visit', route_id: waypoint.id }));
+      expect(await next()).toMatchObject({ type: 'visit_result', confirmed: false });
+      ws.send(JSON.stringify({ type: 'location', lat: 0, long: 85.3 }));
+      expect(await next()).toMatchObject({ type: 'progress', nextWaypoint: { id: waypoint.id, coordinates: { lat: '0', long: '85.3' } }, distanceMeters: 0, arrived: true, allVisited: false });
+      ws.send(JSON.stringify({ type: 'confirm_visit', route_id: waypoint.id }));
+      expect(await next()).toMatchObject({ type: 'visit_result', confirmed: true, route_id: waypoint.id });
+      expect(await next()).toMatchObject({ type: 'progress', allVisited: true });
+      ws.send('null');
+      expect(await next()).toMatchObject({ type: 'error' });
     } finally { ws.terminate(); }
   });
   it('rejects old ticket identities and malformed/missing place IDs during upgrade', async () => {
@@ -144,10 +146,20 @@ function openSocket(url: string): Promise<WebSocket> {
     ws.once('error', error => { clearTimeout(timer); reject(error); });
   });
 }
-function nextFrame(ws: WebSocket): Promise<Record<string, unknown>> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { ws.off('message', handler); reject(new Error('Frame timeout')); }, 4000);
-    const handler = (raw: Buffer) => { clearTimeout(timer); resolve(JSON.parse(raw.toString())); };
-    ws.once('message', handler);
+function frameReader(ws: WebSocket): () => Promise<Record<string, unknown>> {
+  const queue: Record<string, unknown>[] = [];
+  const waiters: ((frame: Record<string, unknown>) => void)[] = [];
+  ws.on('message', (raw: Buffer) => {
+    const parsed = JSON.parse(raw.toString()) as Record<string, unknown>;
+    const waiter = waiters.shift();
+    if (waiter) waiter(parsed);
+    else queue.push(parsed);
   });
+  return () => {
+    if (queue.length > 0) return Promise.resolve(queue.shift()!);
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Frame timeout')), 4000);
+      waiters.push((frame) => { clearTimeout(timer); resolve(frame); });
+    });
+  };
 }
