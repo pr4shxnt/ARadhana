@@ -9,6 +9,21 @@
   ],
   "apiEndpoints": [
     {
+      "id": "api-user-onboarding-post",
+      "routeOrAction": "/user/onboarding",
+      "method": "POST",
+      "sourcePath": "server/src/api/user/onboarding.ts",
+      "symbol": "POST",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "real-http-postgres",
+      "rationale": "User-only shared onboarding validates and atomically saves name, lowercase unique username, private international phone and server-owned completion time.",
+      "knownLimitations": "Email is managed separately; this endpoint does not deploy or migrate retained production data.",
+      "tests": [
+        { "file": "server/tests/pg-onboarding.test.ts", "testName": "persists signup details, returns live state, and completes idempotently" },
+        { "file": "server/tests/pg-onboarding.test.ts", "testName": "lets one simultaneous case-varied username claim win and maps every duplicate path to 409" }
+      ]
+    },
+    {
       "id": "api-admin-admins-id-get",
       "routeOrAction": "/admin/admins/:id",
       "method": "GET",
@@ -970,6 +985,20 @@
     }
   ],
   "uiActions": [
+    {
+      "id": "ui-shared-onboarding",
+      "routeOrAction": "/onboarding — prefill, complete, retry, sign out and skip completed profiles after email or Google signup",
+      "sourcePath": "client/src/pages/OnboardingPage.tsx",
+      "symbol": "OnboardingPage",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "controlled-browser",
+      "rationale": "The shared authenticated form uses live account status, preserves failed-save drafts and persists completion through the server.",
+      "knownLimitations": "Phone is collected privately and not verified by SMS; normal signup keeps the existing verification and login sequence.",
+      "tests": [
+        { "file": "client/tests/onboarding.spec.ts", "testName": "shared onboarding saves normal signup values, prefills them after login and persists across reload" },
+        { "file": "client/tests/onboarding.spec.ts", "testName": "shared onboarding prefills Google data, retains conflict drafts and saves missing details" }
+      ]
+    },
     {
       "id": "ui-auth-login-submit",
       "routeOrAction": "/login — Sign in form",

@@ -13,6 +13,7 @@ const VALID_CLASSIFICATIONS = new Set([
 ]);
 const VALID_EVIDENCE_SCOPES = new Set([
   'real-http-mongo',
+  'real-http-postgres',
   'controlled-browser',
   'source-only',
   'physical-device-pending',

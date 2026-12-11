@@ -1,5 +1,15 @@
 # ARadhana Verified Baseline (Phase 1)
 
+## Shared onboarding update — 2026-12-11
+
+Quick task `261211-siv` adds the authenticated `/onboarding` form shared by email/password and Google signups. `/auth/me` now returns live, allowlisted profile and completion data. New and existing incomplete visitors are guided through the form; administrators bypass it. Completed profiles skip the form on future sign-ins. Normal signup keeps its existing email-verification notice and login redirect, and now submits and saves username/phone rather than discarding those inputs.
+
+The additive runtime migration `20261211150000_user_onboarding.ts` adds nullable username, private phone and a server-owned completion timestamp without changing existing identity, credential or history rows. Onboarding requires a name, a unique lowercase username (3–30 letters, numbers or underscores), and an international phone (`+` plus 7–15 digits). Phone is not SMS-verified and is excluded from public profile/search responses. Saved fields can be edited in the signed-in profile. Apply runtime migrations before serving the updated app; no production migration or deployment was performed by this task. Historical Phase 2 foundation schema/tests remain unchanged.
+
+Observed checks: **41/41 PostgreSQL application tests**, **45/45 controlled-browser tests**, and **1/1 full-stack tour** passed without skips. The full-stack wallet and ledger both reconciled to 35. Builds, strict server typecheck, zero-warning client lint, test lint/typecheck and inventory verification passed. Current machine inventory contains **55 tracked API files, 78 HTTP exports plus one WebSocket endpoint, and 22 UI actions**. Mobile (375px) and desktop (1280px), light/dark onboarding screenshots were inspected with no overflow or obscured fields. Existing Vite bundle-size and terminal color advisories remain; sensor tests deliberately exercise blocked AR bundle loading. These checks do not replace physical-phone field acceptance.
+
+The remainder of this document preserves the original Phase 1 measurements and evidence boundary.
+
 This document records the reproducible pre-migration, pre-tracking-tuning baseline established in Phase 1 (`BASE-01`, `BASE-02`, `BASE-03`). No database migration, tracking filter tuning, scaffold completion, or deployment is included in this baseline.
 
 > **Evidence boundary notice:** Desktop Chromium synthetic traces and controlled-network browser suites verify deterministic client state transitions, frame payloads, error injection, and resource disposal. They do **not** validate physical-phone GPS accuracy, real magnetometer/tilt stability, WebRTC camera throughput, or outdoor AR placement. Physical Android and iPhone validation remains explicitly pending for later phases (`VAL-02`).
