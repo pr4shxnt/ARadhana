@@ -1,7 +1,8 @@
 import { requireAuth } from 'express-file-cluster/auth';
-import type { Request, Response } from 'express';
-import { User } from '../../model/User.js';
 import type { RouteMeta } from 'express-file-cluster';
+import { getAdminDashboardStats } from '../../lib/reporting.js';
+import { assertAuthUuid } from '../../lib/ids.js';
+import { contentRoute } from '../../lib/content.js';
 
 export const meta: RouteMeta = {
   GET: {
@@ -10,13 +11,8 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('admin')];
+export const middlewares = [requireAuth('admin'), assertAuthUuid];
 
-export const GET = async (_req: Request, res: Response) => {
-  const [totalUsers, activeUsers, verifiedUsers] = await Promise.all([
-    User.count({}),
-    User.count({ isActive: true }),
-    User.count({ isVerified: true }),
-  ]);
-  res.json({ stats: { totalUsers, activeUsers, verifiedUsers } });
-};
+export const GET = contentRoute(async (_req, res) => {
+  res.json({ stats: await getAdminDashboardStats() });
+});
