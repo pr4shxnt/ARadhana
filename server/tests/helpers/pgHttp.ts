@@ -1,0 +1,42 @@
+import { fork } from 'node:child_process';
+import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
+import { CookieJar } from './http.js';
+export { CookieJar };
+export async function startPgHttp(url: string) {
+  const child = fork(fileURLToPath(new URL('./pg-runtime.mjs', import.meta.url)), [], {
+    cwd: fileURLToPath(new URL('../../dist', import.meta.url)),
+    env: { PATH: process.env.PATH, NODE_ENV: 'test', DATABASE_URL: url,
+      JWT_SECRET: 'pg-test-only-secret-with-no-production-use', CROSS_SITE_COOKIES: 'false' },
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+  });
+  let output = '';
+  child.stdout?.on('data', chunk => { output += chunk; });
+  child.stderr?.on('data', chunk => { output += chunk; });
+  const ready = once(child, 'message');
+  const timeout = setTimeout(() => child.kill('SIGKILL'), 15_000);
+  let port: number;
+  try {
+    const result = await Promise.race([ready, once(child, 'exit').then(() => { throw new Error(`PG runtime exited: ${output}`); })]);
+    port = (result[0] as { port: number }).port;
+  } finally { clearTimeout(timeout); }
+  return {
+    async request(path: string, options: { method?: string; body?: unknown; jar?: CookieJar; cookie?: string } = {}) {
+      const response = await fetch(`http://127.0.0.1:${port}/v1/api${path}`, {
+        method: options.method ?? 'GET', headers: { 'Content-Type': 'application/json', Cookie: options.cookie ?? options.jar?.header() ?? '' },
+        body: options.body === undefined ? undefined : JSON.stringify(options.body), signal: AbortSignal.timeout(5_000),
+      });
+      options.jar?.absorb(response.headers);
+      const raw = await response.text();
+      let body; try { body = JSON.parse(raw); } catch { body = raw; }
+      return { status: response.status, body, cookies: response.headers.getSetCookie() };
+    },
+    async close() {
+      if (child.exitCode !== null) return;
+      const done = once(child, 'exit');
+      child.send('close');
+      const kill = setTimeout(() => child.kill('SIGKILL'), 5_000);
+      try { await done; } finally { clearTimeout(kill); }
+    },
+  };
+}
