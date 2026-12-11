@@ -44,3 +44,19 @@ Measured via `npm --prefix client run test:unit -- gps-pipeline` (Node 22.23.2, 
 | Walking + 90° turn trace (30 samples @ 1 Hz, `1.4 m/s`, `acc=6m`) | `0.00 m` (unsmoothed) | **`2.43 m` mean lag / `2.67 m` max lag** | Responsive turn tracking (~1.7 s steady lag) |
 | Boundary oscillation straddling `10 m` (`9.1m–14.9m`, 8 samples) | `>= 6` prompt toggles | **`0` prompt toggles** (clean exit at `15.1 m`) | Chatter eliminated without widening entry/reward radius |
 | Reordered server `seq` (`seq=1` after `seq=2`, stale `distanceMeters=999`) | Overwrites HUD | Ignored (`stale_seq`); local fix recomputes `< 40 m` | Zero guidance stall or waypoint regression |
+
+---
+
+## 4. Server WebSocket Validation, Fix-Age Policy & Burst Coalescing (`GPS-04`)
+
+Implemented in `server/src/ws/pathfinder.ts` and verified against real PostgreSQL 18 in `server/tests/pg-ws-gps.test.ts` (`2/2 PASS`):
+
+| Server Policy Rule | Default | Behavior on Violation |
+|---|---:|---|
+| Finite WGS84 coordinates | `lat ∈ [-90, 90]`, `long ∈ [-180, 180]` | Emits `error (code: invalid_coordinates)` without updating `lastAcceptedLocation` |
+| Monotonic sequence number | `seq > lastAcceptedSeq` | Emits `error (code: stale_seq)` without overwriting newer fix; every `progress`/`visit_result` echoes `seq` |
+| Tracking accuracy cap | `accuracy <= 35 m` | Emits `error (code: coarse_accuracy)` (negative/NaN emits `invalid_accuracy`) |
+| Receipt sample freshness | `now - sampleTimestamp <= 10_000 ms`, future skew `<= 5_000 ms` | Emits `error (code: stale_sample | future_timestamp)` |
+| Confirmation fix-age cap | `now - receivedAt <= 10_000 ms`, `now - sampleTimestamp <= 12_000 ms` | Refuses `confirm_visit` with `visit_result { confirmed: false, code: 'stale_fix' }` |
+| Confirmation accuracy cap | `accuracy <= 20 m` (never relaxes `visit_threshold_meters`) | Refuses `confirm_visit` with `visit_result { confirmed: false, code: 'poor_accuracy' }` |
+| Per-connection serialization & coalescing | 1 in-flight async operation per socket | Verified under 60ms artificial DB latency: 30-frame flood coalesces into `<= 2` `evaluateProximity` calls with `maxConcurrency === 1` and `confirm_visit` executing strictly against latest `seq=31` |
