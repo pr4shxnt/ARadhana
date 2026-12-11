@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGetVisitingPlacesQuery } from '../store/api/visitingPlaceApi';
 import { useStartUserProgressMutation, useGetWsTicketMutation, useGetProgressSummaryQuery, useResetUserProgressMutation } from '../store/api/userProgressApi';
@@ -12,8 +12,17 @@ import {
   type ProgressView,
   type VisitResultView,
 } from '../lib/tracking/gpsSession.ts';
+import { CompassProcessor, type CompassSource } from '../lib/tracking/compass.ts';
+import {
+  ARJS_ORIENTATION_SMOOTHING_FACTOR,
+  SmoothCameraBridge,
+  attachVideoAnchor,
+  registerAradhanaSceneComponents,
+  type VideoAnchorHandle,
+} from '../lib/ar/arSceneComponents.ts';
 
 const WS_URL = import.meta.env.VITE_WS_URL ?? 'ws://localhost:3000';
+const nowEpochMs = () => Date.now();
 
 // Minimal structural surface supplied by the vendored A-Frame/THREE runtime.
 interface ARQuaternion {
@@ -106,7 +115,8 @@ const AR_SCENE_HTML = `
     <a-camera
       id="camera"
       data-gps-bridge="session"
-      arjs-device-orientation-controls="smoothingFactor: 0.8"
+      aradhana-smooth-camera="tauMs: 220"
+      arjs-device-orientation-controls="smoothingFactor: ${ARJS_ORIENTATION_SMOOTHING_FACTOR}"
       look-controls-enabled="false">
     </a-camera>
   </a-scene>
@@ -141,8 +151,7 @@ const PathfinderPage = () => {
   const [gateError, setGateError] = useState<string | null>(null);
   const [progressMsg, setProgressMsg] = useState<ProgressMessage | null>(null);
   const [gpsSessionState, setGpsSessionState] = useState<GpsSessionState | null>(null);
-  const [calibrating, setCalibrating] = useState(false);
-  const [headingDisplay, setHeadingDisplay] = useState<number | null>(null);
+  const [compassSource, setCompassSource] = useState<CompassSource>('unavailable');
   const [arReady, setArReady] = useState(false);
   const [arError, setArError] = useState<string | null>(null);
   const [dismissedWaypointId, setDismissedWaypointId] = useState<string | null>(null);
@@ -161,7 +170,13 @@ const PathfinderPage = () => {
   const [fetchRoutes] = useLazyGetVisitingRoutesQuery();
 
   const gpsSessionRef = useRef<GpsSession | null>(null);
+  const compassRef = useRef<CompassProcessor>(new CompassProcessor());
+  const smoothCameraRef = useRef<SmoothCameraBridge>(new SmoothCameraBridge());
+  const compassSourceRef = useRef<CompassSource>('unavailable');
   const smoothedHeadingRef = useRef<number | null>(null);
+  const headingTextRef = useRef<HTMLDivElement | null>(null);
+  const activeContainerRef = useRef<HTMLDivElement | null>(null);
+  const renderCountRef = useRef(0);
   const arrowSvgRef = useRef<SVGSVGElement | null>(null);
   const distTextRef = useRef<HTMLDivElement | null>(null);
   const progressMsgRef = useRef<ProgressMessage | null>(null);
@@ -193,6 +208,13 @@ const PathfinderPage = () => {
   useEffect(() => {
     progressMsgRef.current = progressMsg;
   }, [progressMsg]);
+
+  useEffect(() => {
+    renderCountRef.current += 1;
+    if (activeContainerRef.current) {
+      activeContainerRef.current.dataset.renderCount = String(renderCountRef.current);
+    }
+  });
 
   const places = placesData?.places ?? [];
 
@@ -264,7 +286,7 @@ const PathfinderPage = () => {
     const cameraEl = document.getElementById('camera') as AREntity | null;
     if (!scene || !cameraEl) return;
 
-    let rafId: number | null = null;
+    let anchorHandle: VideoAnchorHandle | null = null;
     let disposed = false;
     let ownedEntity: AREntity | null = null;
     let metadataHandler: (() => void) | null = null;
@@ -329,16 +351,7 @@ const PathfinderPage = () => {
       scene.appendChild(entity);
       arVideoEntityRef.current = entity;
 
-      const follow = () => {
-        if (disposed) return;
-        const obj = entity.object3D;
-        if (obj) {
-          camObj.getWorldPosition(camPos);
-          obj.position.set(camPos.x + offset.x, camPos.y + offset.y, camPos.z + offset.z);
-        }
-        rafId = requestAnimationFrame(follow);
-      };
-      rafId = requestAnimationFrame(follow);
+      anchorHandle = attachVideoAnchor(entity, cameraEl, offset, camPos);
     };
 
     if (scene.hasLoaded) spawn();
@@ -349,7 +362,8 @@ const PathfinderPage = () => {
       scene.removeEventListener('loaded', spawn);
       if (metadataHandler) video?.removeEventListener('loadedmetadata', metadataHandler);
       ownedEntity?.removeEventListener('loaded', orientEntity);
-      if (rafId != null) cancelAnimationFrame(rafId);
+      anchorHandle?.dispose();
+      anchorHandle = null;
       ownedEntity?.remove();
       if (arVideoEntityRef.current === ownedEntity) arVideoEntityRef.current = null;
     };
@@ -532,32 +546,35 @@ const PathfinderPage = () => {
     };
   }, [mediaOverlay, arReady]);
 
-  const applyHeading = (rawHeading: number) => {
-    if (rawHeading == null || Number.isNaN(rawHeading)) return;
-    const prev = smoothedHeadingRef.current;
-    if (prev == null) {
-      smoothedHeadingRef.current = rawHeading;
-    } else {
-      let diff = rawHeading - prev;
-      diff = (((diff + 180) % 360) + 360) % 360 - 180;
-      smoothedHeadingRef.current = (prev + 0.15 * diff + 360) % 360;
-    }
-    setHeadingDisplay(Math.round(smoothedHeadingRef.current));
-    updateArrow();
-  };
-
   const onOrientation = (e: DeviceOrientationEvent) => {
     const webkitHeading = (e as unknown as { webkitCompassHeading?: number }).webkitCompassHeading;
-    if (typeof webkitHeading === 'number') {
-      applyHeading(webkitHeading);
-      setCalibrating(false);
-    } else if ((e as unknown as { absolute?: boolean }).absolute && e.alpha != null) {
-      applyHeading((360 - e.alpha) % 360);
-      setCalibrating(false);
-    } else if (e.alpha != null) {
-      applyHeading((360 - e.alpha) % 360);
-      setCalibrating(true);
+    const screenAngle =
+      typeof window.screen?.orientation?.angle === 'number'
+        ? window.screen.orientation.angle
+        : 0;
+    const rawAbs = (e as unknown as { absolute?: boolean }).absolute;
+    const reading = compassRef.current.process({
+      alpha: e.alpha,
+      beta: e.beta,
+      gamma: e.gamma,
+      absolute: typeof rawAbs === 'boolean' ? rawAbs : e.type === 'deviceorientationabsolute',
+      webkitCompassHeading: typeof webkitHeading === 'number' ? webkitHeading : null,
+      eventType: e.type === 'deviceorientationabsolute' ? 'deviceorientationabsolute' : 'deviceorientation',
+      screenAngleDeg: screenAngle,
+      timestampMs: nowEpochMs(),
+    });
+    if (!reading || !reading.accepted) return;
+
+    smoothedHeadingRef.current = reading.headingDeg;
+    if (headingTextRef.current) {
+      headingTextRef.current.style.display = '';
+      headingTextRef.current.textContent = `hdg ${Math.round(reading.headingDeg)}°`;
     }
+    if (compassSourceRef.current !== reading.source) {
+      compassSourceRef.current = reading.source;
+      setCompassSource(reading.source);
+    }
+    updateArrow();
   };
 
   const connectWebSocket = async (visitingPlaceId: string, generation: number) => {
@@ -605,6 +622,12 @@ const PathfinderPage = () => {
         cameraEl.dataset.gpsAccuracy = String(fix.reportedAccuracyMeters);
         cameraEl.dataset.enuEast = String(fix.eastMeters);
         cameraEl.dataset.enuNorth = String(fix.northMeters);
+        smoothCameraRef.current.applyAcceptedEnu(
+          cameraEl,
+          fix.eastMeters,
+          fix.northMeters,
+          fix.acceptedAtMs,
+        );
       },
       onDisconnectResetConfirm: () => {
         if (!current() || gpsSessionRef.current !== session) return;
@@ -663,6 +686,7 @@ const PathfinderPage = () => {
         if (!current()) return;
         await loadScript('/vendor/aframe-ar.js');
         if (!current()) return;
+        registerAradhanaSceneComponents();
         setArReady(true);
       } catch (e) {
         if (!current()) return;
@@ -722,9 +746,15 @@ const PathfinderPage = () => {
 
   const exitNavigation = () => {
     stopNavigation();
+    compassRef.current.reset();
+    smoothCameraRef.current.reset();
+    compassSourceRef.current = 'unavailable';
     smoothedHeadingRef.current = null;
-    setHeadingDisplay(null);
-    setCalibrating(false);
+    if (headingTextRef.current) {
+      headingTextRef.current.style.display = 'none';
+      headingTextRef.current.textContent = '';
+    }
+    setCompassSource('unavailable');
     setArReady(false); // unmounts the a-scene via the arReady effect cleanup
     setArError(null);
     setProgressMsg(null);
@@ -743,7 +773,7 @@ const PathfinderPage = () => {
     navigate('/explore', { replace: true });
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     return stopNavigation;
   }, []);
 
@@ -863,6 +893,7 @@ const PathfinderPage = () => {
         if (!current()) return;
         await loadScript('/vendor/aframe-ar.js');
         if (!current()) return;
+        registerAradhanaSceneComponents();
         setArReady(true);
       } catch (e) {
         if (!current()) return;
@@ -1135,7 +1166,7 @@ const PathfinderPage = () => {
   return (
     // h-dvh (not min-h-screen): 100vh overflows behind mobile browser toolbars,
     // which cut off the bottom-anchored sheets. dvh tracks the visible viewport.
-    <div className={`relative h-dvh overflow-hidden ${arReady ? '' : 'bg-black'}`}>
+    <div ref={activeContainerRef} data-testid="pathfinder-active" className={`relative h-dvh overflow-hidden ${arReady ? '' : 'bg-black'}`}>
       {/*
         The <a-scene> is mounted directly under <body> (see the arReady effect), after
         this wrapper in DOM order, so its fixed fullscreen canvas paints over the page
@@ -1195,9 +1226,12 @@ const PathfinderPage = () => {
           )}
         </div>
       )}
-      {calibrating && (
-        <div className="absolute top-20 left-3 right-3 z-20 bg-crimson-500/15 border border-crimson-500/40 text-crimson-300 text-xs px-3 py-2 rounded-md text-center">
-          ↺ Wave your phone in a figure-8 to calibrate the compass
+      {compassSource === 'relative' && (
+        <div
+          data-testid="compass-mode-banner"
+          className="absolute top-20 left-3 right-3 z-20 bg-crimson-500/15 border border-crimson-500/40 text-crimson-300 text-xs px-3 py-2 rounded-md text-center"
+        >
+          Relative compass (approximate) — wave your phone in a figure-8 to calibrate
         </div>
       )}
       {isDemoMode && (
@@ -1217,11 +1251,12 @@ const PathfinderPage = () => {
           </div>
         </div>
       )}
-      {headingDisplay != null && (
-        <div className="absolute top-20 right-3 z-20 bg-black/70 border border-white/15 text-stone-300 text-xs px-2.5 py-1.5 rounded-md">
-          hdg {headingDisplay}°
-        </div>
-      )}
+      <div
+        ref={headingTextRef}
+        data-testid="compass-heading"
+        style={{ display: 'none' }}
+        className="absolute top-20 right-3 z-20 bg-black/70 border border-white/15 text-stone-300 text-xs px-2.5 py-1.5 rounded-md"
+      />
 
       <div className={`absolute left-0 right-0 bottom-10 z-20 flex flex-col items-center px-4 pointer-events-none ${showArrivalPrompt || mediaOverlay ? 'invisible' : ''}`}>
         <div className="relative mb-2">

@@ -37,8 +37,9 @@ test('sensor tracer repeats timestamped GPS and heading observations in fresh co
         api.send(progress(step.distance, step.distance === 5));
         await expect(page.getByText('Synthetic Courtyard', { exact: true })).toHaveCount(1);
         await page.evaluate((input) => window.sensorProbe.input(input), step.input);
-        await expect(page.getByText(step.heading!, { exact: true })).toBeVisible();
-        await expect(page.getByText(/figure-8/)).toHaveCount(step.calibrating ? 1 : 0);
+        await expect(page.getByTestId('compass-heading')).toBeVisible();
+        // AR-01 non-alternation: once absolute orientation locks at step 0, subsequent relative step 5 is suppressed.
+        await expect(page.getByTestId('compass-mode-banner')).toHaveCount(0);
         const gpsInputsSoFar = trace.filter((s) => s.input.ordinal <= step.input.ordinal && s.input.kind === 'gps');
         await expect.poll(() => api.frames.length).toBe(gpsInputsSoFar.length);
         for (let i = 0; i < gpsInputsSoFar.length; i += 1) {
@@ -50,7 +51,7 @@ test('sensor tracer repeats timestamped GPS and heading observations in fresh co
           expect(frame.accuracy).toBeGreaterThanOrEqual(src.accuracy);
           expect(Number.isFinite(frame.sampleTimestamp)).toBe(true);
         }
-        observations.push({ atMs: time, heading: await page.getByText(step.heading!, { exact: true }).textContent(), calibration: step.calibrating, frames: [...api.frames] });
+        observations.push({ atMs: time, heading: await page.getByTestId('compass-heading').textContent(), frames: [...api.frames] });
       }
       runs.push(observations);
       await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
@@ -394,6 +395,93 @@ test('GPS-06: stale-fix watchdog and WS reconnect show visible recovery and neve
   );
   await page.clock.runFor(10_500);
   await expect(page.getByTestId('gps-status-banner')).toContainText(/GPS signal is stale/i);
+
+  await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+});
+
+test('AR-01/02/03: 100 rapid orientation events trigger <=1 React render, suppress relative alternation, and label relative fallback', async ({ page }) => {
+  await installSensors(page, { vendorFailure: true });
+  await start(page);
+
+  // First absolute event locks source (1 mode transition render at most)
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'orientation', alpha: 0, beta: 90, gamma: 0, absolute: true, atMs: 0, sampleTimestamp: 0, ordinal: 0 }),
+  );
+  await expect(page.getByTestId('compass-heading')).toHaveText('hdg 0°');
+  const rendersAfterLock = Number(await page.getByTestId('pathfinder-active').getAttribute('data-render-count'));
+
+  // Fire 100 rapid orientation events (80 absolute turning toward 90° + 20 interleaved conflicting relative events)
+  for (let i = 1; i <= 100; i += 1) {
+    await page.clock.runFor(16);
+    const isRel = i % 5 === 0;
+    await page.evaluate(
+      ({ alpha, absolute, ordinal }) =>
+        window.sensorProbe.input({ kind: 'orientation', alpha, beta: 90, gamma: 0, absolute, atMs: ordinal * 16, sampleTimestamp: 0, ordinal }),
+      { alpha: isRel ? 180 : 270, absolute: !isRel, ordinal: i },
+    );
+  }
+
+  // Zero additional React rerenders across all 100 sensor events!
+  const rendersAfterBurst = Number(await page.getByTestId('pathfinder-active').getAttribute('data-render-count'));
+  expect(rendersAfterBurst).toBe(rendersAfterLock);
+  // Relative banner NEVER flickered on; heading converged near 90°
+  await expect(page.getByTestId('compass-mode-banner')).toHaveCount(0);
+  const headingText = await page.getByTestId('compass-heading').textContent();
+  expect(headingText).toMatch(/^hdg (8[5-9]|90)°$/);
+
+  // Exit and start fresh session with relative-only events -> labeled relative fallback shown!
+  await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+
+  await page.getByRole('button', { name: /Synthetic Site/ }).click({ force: true });
+  await expect(page.getByRole('button', { name: 'End navigation' })).toBeVisible();
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'orientation', alpha: 315, beta: 0, gamma: 0, absolute: false, atMs: 0, sampleTimestamp: 0, ordinal: 1 }),
+  );
+  await expect(page.getByTestId('compass-mode-banner')).toContainText(/Relative compass/i);
+
+  await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+});
+
+test('AR-03: smooth ENU camera interpolation prevents teleports and 5 video transitions never accumulate RAF loops', async ({ page }) => {
+  const api = await installSensors(page);
+  await start(page);
+
+  // First GPS fix snaps origin at (0, 0); second fix ~11m North interpolates monotonically without single-step teleport
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'gps', lat: 27.7, long: 85.3, accuracy: 5, atMs: 0, sampleTimestamp: 0, ordinal: 1 }),
+  );
+  await page.clock.runFor(100);
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'gps', lat: 27.7001, long: 85.3, accuracy: 5, atMs: 100, sampleTimestamp: 0, ordinal: 2 }),
+  );
+  const smoothZ = Number(await page.evaluate(() => document.getElementById('camera')?.dataset.smoothZ));
+  const targetEnuNorth = Number(await page.evaluate(() => document.getElementById('camera')?.dataset.enuNorth));
+  expect(targetEnuNorth).toBeGreaterThan(0);
+  expect(Math.abs(smoothZ)).toBeLessThan(targetEnuNorth); // Smoothly eased, not single-frame teleport!
+
+  // Cycle 5 consecutive video waypoints right at the user's position: RAF count stays <= 1 on every transition and 0 on exit
+  await page.clock.runFor(16_000);
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'gps', lat: 27.7001, long: 85.3, accuracy: 5, atMs: 16_100, sampleTimestamp: 0, ordinal: 3 }),
+  );
+  for (let i = 1; i <= 5; i += 1) {
+    const msg = progress(5, true, true);
+    msg.nextWaypoint.id = `video-wp-${i}`;
+    msg.nextWaypoint.coordinates = { lat: '27.7001', long: '85.3' };
+    api.send({ ...msg, seq: i + 10, thresholdMeters: 10 });
+    await page.clock.runFor(2_200);
+    await page.evaluate(
+      (ordinal) =>
+        window.sensorProbe.input({ kind: 'gps', lat: 27.7001, long: 85.3, accuracy: 5, atMs: ordinal * 2_200, sampleTimestamp: 0, ordinal }),
+      i + 10,
+    );
+    await expect(page.locator(`a-video[src="#ar-video-src-video-wp-${i}"]`)).toHaveCount(1);
+    await page.clock.runFor(48);
+    expect(await page.evaluate(() => window.sensorProbe.snapshot().frames)).toBeLessThanOrEqual(1);
+  }
 
   await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
   await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);

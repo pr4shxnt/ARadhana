@@ -58,7 +58,11 @@ function installDriver(options: SensorOptions) {
   const owned = () => {
     if (inheritedOwner) return true;
     const stack = new Error().stack ?? '';
-    return stack.includes('/src/pages/PathfinderPage.tsx') || stack.includes('/src/lib/tracking/');
+    return (
+      stack.includes('/src/pages/PathfinderPage.tsx') ||
+      stack.includes('/src/lib/tracking/') ||
+      stack.includes('/src/lib/ar/')
+    );
   };
   const runOwned = <T>(fn: () => T): T => {
     const before = inheritedOwner;

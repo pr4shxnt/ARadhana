@@ -167,7 +167,7 @@ export class CompassProcessor {
       typeof sample.webkitCompassHeading === 'number' && Number.isFinite(sample.webkitCompassHeading);
     const isAbsoluteEvent =
       !hasWebkit &&
-      (sample.absolute === true || sample.eventType === 'deviceorientationabsolute') &&
+      sample.absolute === true &&
       sample.alpha !== null &&
       Number.isFinite(sample.alpha);
     const isRelativeEvent =
