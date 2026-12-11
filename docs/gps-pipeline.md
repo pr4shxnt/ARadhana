@@ -60,3 +60,38 @@ Implemented in `server/src/ws/pathfinder.ts` and verified against real PostgreSQ
 | Confirmation fix-age cap | `now - receivedAt <= 10_000 ms`, `now - sampleTimestamp <= 12_000 ms` | Refuses `confirm_visit` with `visit_result { confirmed: false, code: 'stale_fix' }` |
 | Confirmation accuracy cap | `accuracy <= 20 m` (never relaxes `visit_threshold_meters`) | Refuses `confirm_visit` with `visit_result { confirmed: false, code: 'poor_accuracy' }` |
 | Per-connection serialization & coalescing | 1 in-flight async operation per socket | Verified under 60ms artificial DB latency: 30-frame flood coalesces into `<= 2` `evaluateProximity` calls with `maxConcurrency === 1` and `confirm_visit` executing strictly against latest `seq=31` |
+
+---
+
+## 5. Single-Watch Session, Recovery States & Physical-Device Boundary (`GPS-01`, `GPS-06`)
+
+- **Single geolocation watch (`GPS-01`):** `AR_SCENE_HTML` in `client/src/pages/PathfinderPage.tsx` no longer mounts `gps-new-camera`. Instead, `<a-camera id="camera" data-gps-bridge="session">` receives accepted ENU fixes from the sole `GpsSession` controller (`client/src/lib/tracking/gpsSession.ts`). Verified across 3 start/stop/restart cycles in Playwright (`watches === 1` active, `emptyResources` after every exit/unmount).
+- **Recovery states (`GPS-06`):**
+
+| Condition | State | Visible HUD Behavior | Recovery / Safety Guarantee |
+|---|---|---|---|
+| `GeolocationPositionError.code === 1` | `permission_denied` | Recovery banner instructing user to enable location access | Banner clears automatically once valid fix resumes |
+| `GeolocationPositionError.code === 2` | `sensor_unavailable` | Recovery banner advising outdoors / location services check | Banner clears automatically once valid fix resumes |
+| `GeolocationPositionError.code === 3` | `timeout` | Recovery banner noting timeout & awaiting fresh fix | Banner clears automatically once valid fix resumes |
+| Accuracy `> 20 m` (accepted `<= 35 m`) | `degraded_accuracy` | Banner displaying raw uncertainty `±Xm` | Arrival dwell paused; server refuses confirmation `> 20 m` |
+| No accepted fix for `10_000 ms` | `stale_fix` | Stale GPS banner | Watchdog clears `arrived` / `canConfirm` |
+| Unexpected WS close / error | `reconnecting` | Reconnecting banner; `"I have arrived"` disabled | Exponential backoff (`1s..8s`) fetches fresh `/ws/ticket`, preserves sole watch (`watches === 1`), clears `confirming`, and **never replays** stale `confirm_visit` (`T-04-05`) |
+
+- **Physical-Device Boundary (`T-04-07`, `VAL-02`):** All Phase 4 measurements above come from **deterministic desktop trace replays, controlled Chromium Playwright sensor tests, and real PostgreSQL 18 WebSocket integration tests**. Real outdoor multipath, phone GNSS chipsets, urban canyon drift, and physical Android/iPhone camera+compass behavior remain **pending Phase 6 (`VAL-02`)** and are NOT claimed as physical-device acceptance here.
+
+---
+
+## 6. Composite Phase 4 Regression Gate Commands
+
+Reproducible verification command:
+
+```bash
+npm --prefix client run test:unit && \
+npm --prefix client run lint -- --max-warnings 0 && \
+npm --prefix client run test:lint && \
+npm --prefix client run test:typecheck && \
+npm --prefix client run build && \
+npm --prefix client run test:baseline && \
+npm --prefix server run build && \
+npm --prefix server run test:pg
+```
