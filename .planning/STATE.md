@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 03
-current_phase_name: Application migration and consistent rewards
+current_phase: 04
+current_phase_name: Shared GPS pipeline and stable arrival
 status: executing
-stopped_at: Completed 03-05-PLAN.md; executing 03-06 operational scripts port and cutover gate
-last_updated: "2026-12-11T12:23:00.000Z"
+stopped_at: Completed Phase 3 (03-01..06); executing Phase 4 Plan 04-01
+last_updated: "2026-12-11T12:35:00.000Z"
 last_activity: 2026-12-11
-last_activity_desc: Plan 03-05 complete; APP-03 bounded relational reporting and O(1) query-count scaling verified
-state_head: 1bc1e66
+last_activity_desc: Phase 3 complete (APP-01..03, TXN-01..04 verified on real PostgreSQL 18); advancing to Phase 4
+state_head: eea3a43
 progress:
   total_phases: 6
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 27
-  completed_plans: 15
-  percent: 33
+  completed_plans: 16
+  percent: 50
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-10)
 
 **Core value:** A visitor can reliably reach and confirm the correct checkpoint, see its content, and receive the correct reward once.
-**Current focus:** Phase 03 — Application migration and consistent rewards
+**Current focus:** Phase 04 — Shared GPS pipeline and stable arrival
 
 ## Current Position
 
-Phase: 03 (Application migration and consistent rewards) — EXECUTING
-Plan: 6 of 6
+Phase: 04 (Shared GPS pipeline and stable arrival) — EXECUTING
+Plan: 1 of 4
 Status: Executing
-Last activity: 2026-12-11 — Plan 03-05 complete (APP-03 verified)
+Last activity: 2026-12-11 — Phase 3 complete (6/6 plans, 7/7 requirements verified on real PostgreSQL 18)
 
-Progress: [███░░░░░░░] 33% (milestone phases)
+Progress: [█████░░░░░] 50% (milestone phases)
 
 ## Performance Metrics
 

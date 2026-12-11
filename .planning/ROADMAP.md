@@ -71,7 +71,7 @@ Plans:
 2. Concurrent visit/quiz requests create one eligible award and a consistent corresponding event/attempt.
 3. Concurrent redemptions cannot overspend; retrying a request returns its existing result without a second deduction.
 4. Balances reconcile to event history and injected failures roll back related writes; reports use bounded relational queries.
-**Plans:** 5/6 complete; identity, content/WS, visits, quiz, idempotent redemptions, and bounded relational reporting verified, operational scripts port and cutover gate next.
+**Plans:** 6/6 complete; all 7 Phase 3 requirements (APP-01..03, TXN-01..04) verified on real PostgreSQL 18 (30/30 test:pg, 44/44 test:postgres, 25/25 Playwright baseline, zero Mongoose in server/src/). Completed 2026-12-11.
 
 Plans:
 - [x] 03-01-PLAN.md — PostgreSQL runtime cutover, defineTable models, opaque IDs and auth/user flows
@@ -79,7 +79,7 @@ Plans:
 - [x] 03-03-PLAN.md — Atomic checkpoint visits, permanent visits and once-ever awards across resets
 - [x] 03-04-PLAN.md — Atomic quiz submissions, conditional idempotent redemptions and rollback proof
 - [x] 03-05-PLAN.md — Bounded relational reporting, leaderboard, analytics and query-count evidence
-- [ ] 03-06-PLAN.md — Operational scripts port, zero-mongoose verification and cutover regression gate
+- [x] 03-06-PLAN.md — Operational scripts port, zero-mongoose verification and cutover regression gate
 **Planning notes:** Final application cutover follows rehearsal; transaction tests must exercise real database concurrency.
 
 ### Phase 4: Shared GPS pipeline and stable arrival

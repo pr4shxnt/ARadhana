@@ -25,8 +25,8 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 
 ### Compatible application and atomic business operations
 
-- [ ] **APP-01**: Retained auth, user/admin, content, quiz, progress and WebSocket flows operate against PostgreSQL with compatible client DTOs and an explicit policy for IDs, old tokens and invalid input.
-- [ ] **APP-02**: Seed, repair and operational scripts use PostgreSQL-compatible EFC bootstrap/query APIs and no application runtime requires a mongoose connection after cutover.
+- [x] **APP-01**: Retained auth, user/admin, content, quiz, progress and WebSocket flows operate against PostgreSQL with compatible client DTOs and an explicit policy for IDs, old tokens and invalid input.
+- [x] **APP-02**: Seed, repair and operational scripts use PostgreSQL-compatible EFC bootstrap/query APIs and no application runtime requires a mongoose connection after cutover.
 - [x] **APP-03**: User summaries, leaderboards and admin reporting return the same intended results through filtered/aggregated relational queries with query-count evidence and bounded result sets.
 - [x] **TXN-01**: Concurrent/retried checkpoint confirmations persist one visit and one eligible award, with progress and completion counters committed consistently or rolled back together.
 - [x] **TXN-02**: A quiz submission persists its permanent attempt, result and eligible award atomically; concurrent duplicate submissions cannot award twice or leave an award without its attempt.
@@ -93,8 +93,8 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 | DB-05 | Phase 2 | Complete |
 | DB-06 | Phase 2 | Complete |
 | DB-07 | Phase 2 | Complete — approved fresh start; actual source not applicable |
-| APP-01 | Phase 3 | Pending |
-| APP-02 | Phase 3 | Pending |
+| APP-01 | Phase 3 | Complete |
+| APP-02 | Phase 3 | Complete |
 | APP-03 | Phase 3 | Complete |
 | TXN-01 | Phase 3 | Complete |
 | TXN-02 | Phase 3 | Complete |
