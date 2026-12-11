@@ -88,8 +88,24 @@ export const arApi = createApi({
     getLeaderboard: builder.query<{ by: LeaderboardSort; entries: LeaderboardEntry[] }, LeaderboardSort>({
       query: (by) => ({ url: "/users/leaderboard", params: { by } }),
     }),
-    redeemReward: builder.mutation<{ message: string; total: number }, string>({
-      query: (rewardId) => ({ url: "/user/points/redeem", method: "POST", body: { reward_id: rewardId } }),
+    redeemReward: builder.mutation<
+      { message: string; total: number; request_key?: string; replayed?: boolean },
+      string | { rewardId: string; requestKey?: string }
+    >({
+      query: (arg) => {
+        const rewardId = typeof arg === "string" ? arg : arg.rewardId;
+        const requestKey =
+          (typeof arg === "string" ? undefined : arg.requestKey) ??
+          (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+        return {
+          url: "/user/points/redeem",
+          method: "POST",
+          headers: { "Idempotency-Key": requestKey },
+          body: { reward_id: rewardId, request_key: requestKey },
+        };
+      },
       invalidatesTags: ["Points"],
     }),
   }),
