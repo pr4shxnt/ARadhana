@@ -68,6 +68,7 @@ Progress: [█████████░] 96% (26/27 plans; 30/31 requirements 
 | Date | Slug | Description | Status |
 |------|------|-------------|--------|
 | 2026-12-11 | `20261211-google-oauth` | End-to-end "Continue with Google" & "Sign up with Google" OAuth 2.0 + PKCE + RS256 OIDC + `OAuthAccount` PostgreSQL migration | Complete |
+| 2026-12-11 | `20261211-ci-cd-deploy` | Restricted VPS `aradhana-deploy` user, local Ed25519 SSH keypair, GitHub Actions secrets, and `.github/workflows/deploy.yml` CI/CD pipeline | Complete |
 
 ## Session Continuity
 
