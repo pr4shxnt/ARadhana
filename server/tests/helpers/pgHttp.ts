@@ -25,6 +25,7 @@ export async function startPgHttp(url: string) {
     if (message && typeof message === 'object' && 'email' in message) emails.push(message.email as typeof emails[number]);
   });
   return {
+    wsUrl: `ws://127.0.0.1:${port}/ws/pathfinder`,
     emails,
     async request(path: string, options: { method?: string; body?: unknown; jar?: CookieJar; cookie?: string } = {}) {
       const response = await fetch(`http://127.0.0.1:${port}/v1/api${path}`, {

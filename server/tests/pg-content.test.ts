@@ -91,3 +91,63 @@ describe('pg content', () => {
     expect((await http.request(`/visiting-routes/${free.body.route.id}`, { method: 'DELETE', jar: admin })).status).toBe(200);
   });
 });
+
+describe('pg ws and progress', () => {
+  it('starts concurrent progress once and atomically resets steps while preserving permanent activity', async () => {
+    const p = await place();
+    const waypoint = await insert(fixture.db, 'waypoints', { place: p.id, name: 'Visited node', description: 'History', type: 'node', lat: 0, long: 85.3, index: 0 });
+    expect((await http.request(`/user-progress?visiting_place_id=${p.id}`, { jar: visitor })).body.progress).toBeNull();
+    const started = await Promise.all([1, 2, 3].map(() => http.request('/user-progress', { method: 'POST', jar: visitor, body: { visiting_place_id: p.id } })));
+    expect(started.map(result => result.status)).toEqual([200, 200, 200]);
+    expect(new Set(started.map(result => result.body.progress.id)).size).toBe(1);
+    expect(started[0].body.progress.route_progress).toEqual([{ route_id: waypoint.id, route_index: 0, visited: false }]);
+    await fixture.db.query('UPDATE progresssteps SET visited=true WHERE progress=$1', [started[0].body.progress.id]);
+    const visit = await insert(fixture.db, 'visits', { user: userId, waypoint: waypoint.id, waypoint_type: 'node', visited_at: new Date() });
+    const wallet = await insert(fixture.db, 'wallets', { user: userId, total: 0 });
+    const beforeVisit = (await fixture.db.query('SELECT * FROM visits WHERE id=$1', [visit.id])).rows;
+    const beforeWallet = (await fixture.db.query('SELECT * FROM wallets WHERE id=$1', [wallet.id])).rows;
+    const reset = await http.request('/user-progress/reset', { method: 'POST', jar: visitor, body: { visiting_place_id: p.id } });
+    expect(reset.status).toBe(200); expect(reset.body.progress.route_progress[0].visited).toBe(false);
+    expect((await fixture.db.query('SELECT * FROM visits WHERE id=$1', [visit.id])).rows).toEqual(beforeVisit);
+    expect((await fixture.db.query('SELECT * FROM wallets WHERE id=$1', [wallet.id])).rows).toEqual(beforeWallet);
+    expect((await http.request('/user-progress', { method: 'POST', jar: visitor, body: { visiting_place_id: 'bad-id' } })).status).toBe(400);
+  });
+  it('authenticates UUID tickets and sends compatible progress/visit frames over real sockets', async () => {
+    const p = await place();
+    const waypoint = await insert(fixture.db, 'waypoints', { place: p.id, name: 'WS gate', description: 'Gate', type: 'node', lat: 0, long: 85.3, index: 0 });
+    const ticket = (await http.request('/ws/ticket', { jar: visitor })).body.ticket;
+    const ws = await openSocket(`${http.wsUrl}?ticket=${encodeURIComponent(ticket)}&visiting_place_id=${p.id}`);
+    try {
+      const missing = nextFrame(ws); ws.send(JSON.stringify({ type: 'confirm_visit', route_id: waypoint.id }));
+      expect(await missing).toMatchObject({ type: 'visit_result', confirmed: false });
+      const progress = nextFrame(ws); ws.send(JSON.stringify({ type: 'location', lat: 0, long: 85.3 }));
+      expect(await progress).toMatchObject({ type: 'progress', nextWaypoint: { id: waypoint.id, coordinates: { lat: '0', long: '85.3' } }, distanceMeters: 0, arrived: true, allVisited: false });
+      const confirmed = nextFrame(ws); ws.send(JSON.stringify({ type: 'confirm_visit', route_id: waypoint.id }));
+      expect(await confirmed).toMatchObject({ type: 'visit_result', confirmed: true, route_id: waypoint.id });
+      const invalid = nextFrame(ws); ws.send('null');
+      expect(await invalid).toMatchObject({ type: 'error' });
+    } finally { ws.terminate(); }
+  });
+  it('rejects old ticket identities and malformed/missing place IDs during upgrade', async () => {
+    const ticketFor = (id: string) => new SignJWT({ id, role: 'user', email: 'visitor@content.test', purpose: 'ws-ticket' }).setProtectedHeader({ alg: 'HS256' }).setExpirationTime('1m').sign(new TextEncoder().encode('pg-test-only-secret-with-no-production-use'));
+    const p = await place();
+    await expect(openSocket(`${http.wsUrl}?ticket=${await ticketFor('66a000000000000000000001')}&visiting_place_id=${p.id}`)).rejects.toThrow('401');
+    await expect(openSocket(`${http.wsUrl}?ticket=${await ticketFor(userId)}&visiting_place_id=bad`)).rejects.toThrow('400');
+    await expect(openSocket(`${http.wsUrl}?ticket=${await ticketFor(userId)}&visiting_place_id=00000000-0000-0000-0000-000000000001`)).rejects.toThrow('404');
+  });
+});
+
+function openSocket(url: string): Promise<WebSocket> {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url); const timer = setTimeout(() => { ws.terminate(); reject(new Error('WebSocket timeout')); }, 4000);
+    ws.once('open', () => { clearTimeout(timer); resolve(ws); });
+    ws.once('error', error => { clearTimeout(timer); reject(error); });
+  });
+}
+function nextFrame(ws: WebSocket): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { ws.off('message', handler); reject(new Error('Frame timeout')); }, 4000);
+    const handler = (raw: Buffer) => { clearTimeout(timer); resolve(JSON.parse(raw.toString())); };
+    ws.once('message', handler);
+  });
+}
