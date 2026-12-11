@@ -29,9 +29,9 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 - [ ] **APP-02**: Seed, repair and operational scripts use PostgreSQL-compatible EFC bootstrap/query APIs and no application runtime requires a mongoose connection after cutover.
 - [ ] **APP-03**: User summaries, leaderboards and admin reporting return the same intended results through filtered/aggregated relational queries with query-count evidence and bounded result sets.
 - [x] **TXN-01**: Concurrent/retried checkpoint confirmations persist one visit and one eligible award, with progress and completion counters committed consistently or rolled back together.
-- [ ] **TXN-02**: A quiz submission persists its permanent attempt, result and eligible award atomically; concurrent duplicate submissions cannot award twice or leave an award without its attempt.
-- [ ] **TXN-03**: Reward redemption uses a conditional balance deduction and a persisted request-idempotency key; concurrent requests cannot overspend and retrying the same request cannot deduct twice.
-- [ ] **TXN-04**: A relational reward ledger reconciles to each balance, preserves once-ever award rules across progress resets and rejects duplicate effects under injected mid-operation failures.
+- [x] **TXN-02**: A quiz submission persists its permanent attempt, result and eligible award atomically; concurrent duplicate submissions cannot award twice or leave an award without its attempt.
+- [x] **TXN-03**: Reward redemption uses a conditional balance deduction and a persisted request-idempotency key; concurrent requests cannot overspend and retrying the same request cannot deduct twice.
+- [x] **TXN-04**: A relational reward ledger reconciles to each balance, preserves once-ever award rules across progress resets and rejects duplicate effects under injected mid-operation failures.
 
 ### Shared location and stable arrival
 
@@ -97,9 +97,9 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 | APP-02 | Phase 3 | Pending |
 | APP-03 | Phase 3 | Pending |
 | TXN-01 | Phase 3 | Complete |
-| TXN-02 | Phase 3 | Pending |
-| TXN-03 | Phase 3 | Pending |
-| TXN-04 | Phase 3 | Pending |
+| TXN-02 | Phase 3 | Complete |
+| TXN-03 | Phase 3 | Complete |
+| TXN-04 | Phase 3 | Complete |
 | GPS-01 | Phase 4 | Pending |
 | GPS-02 | Phase 4 | Pending |
 | GPS-03 | Phase 4 | Pending |
