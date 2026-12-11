@@ -167,6 +167,12 @@ export async function extractFromMongo(options: ExtractMongoOptions): Promise<So
     throw new Error('Explicit sourceId is required for extraction');
   }
   const url = validateExplicitMongoSourceUri(options.uri, options.requireTestNamespace ?? false);
+  // A write-denial probe cannot establish read-only access without risking a
+  // committed source write. Until effective privileges can be verified without
+  // mutation, require the immutable snapshot route for this requested guarantee.
+  if (options.probeReadOnly) {
+    throw new Error('Non-mutating read-only principal verification is unavailable; use an immutable snapshot');
+  }
   const { MongoClient } = require('mongodb') as {
     MongoClient: new (uri: string, opts?: Record<string, unknown>) => MongoClientLike;
   };
@@ -180,20 +186,7 @@ export async function extractFromMongo(options: ExtractMongoOptions): Promise<So
   await client.connect();
   try {
     const db = client.db(url.pathname.slice(1));
-    let readOnlyVerification: ReadOnlyVerification = 'declared-read-only-window';
-
-    if (options.probeReadOnly) {
-      let writeRejected = false;
-      try {
-        await db.collection('_import_readonly_probe').insertOne({ probe: true });
-      } catch {
-        writeRejected = true;
-      }
-      if (!writeRejected) {
-        throw new Error('Source principal permitted a write during read-only verification; refusing extraction');
-      }
-      readOnlyVerification = 'principal-denied-write';
-    }
+    const readOnlyVerification: ReadOnlyVerification = 'declared-read-only-window';
 
     const readAll = async (): Promise<Record<string, SourceCollectionSnapshot>> => {
       const listed = await db.listCollections({}, { nameOnly: true }).toArray();

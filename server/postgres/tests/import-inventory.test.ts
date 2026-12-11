@@ -12,6 +12,20 @@ import { convertSnapshot } from '../src/import/convert.js';
 import { buildRedactedReport } from '../src/import/report.js';
 import { createOwnedMongoSource } from './helpers/mongoSource.js';
 
+test('import inventory read-only verification refuses writable credentials without changing source', async () => {
+  const source = await createOwnedMongoSource();
+  const options = { uri: source.uri, sourceId: source.dbName, consistencyMethod: 'isolated-fixture-snapshot' as const, requireTestNamespace: true };
+  try {
+    const before = await extractFromMongo(options);
+    await expect(extractFromMongo({ ...options, probeReadOnly: true })).rejects.toThrow(/read.only|immutable snapshot/i);
+    const after = await extractFromMongo(options);
+    expect(after.digest).toBe(before.digest);
+    expect(Object.keys(after.collections)).toEqual(Object.keys(before.collections));
+  } finally {
+    await source.cleanup();
+  }
+});
+
 test('import inventory extracts complete owned Mongo source with hashes, detects unknown collections/fields, and leaves source unchanged', async () => {
   const source = await createOwnedMongoSource();
   try {
