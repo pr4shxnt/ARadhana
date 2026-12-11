@@ -25,6 +25,12 @@ import {
   disposeObject3D,
   releaseVideoElement,
 } from '../lib/ar/mediaManager.ts';
+import {
+  VisualAnchorController,
+  findVisualAnchorSpec,
+  probeVisualAnchorCapabilities,
+  type VisualAnchorSnapshot,
+} from '../lib/ar/visualAnchor.ts';
 
 const WS_URL = import.meta.env.VITE_WS_URL ?? 'ws://localhost:3000';
 const nowEpochMs = () => Date.now();
@@ -163,6 +169,7 @@ const PathfinderPage = () => {
   const [confirming, setConfirming] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [mediaOverlay, setMediaOverlay] = useState<MediaOverlay | null>(null);
+  const [visualAnchorState, setVisualAnchorState] = useState<VisualAnchorSnapshot | null>(null);
   const [videoEnded, setVideoEnded] = useState(false);
   const [videoNeedsTap, setVideoNeedsTap] = useState(false);
   const [sideQuestSecondsLeft, setSideQuestSecondsLeft] = useState<number | null>(null);
@@ -568,6 +575,54 @@ const PathfinderPage = () => {
       disposeObject3D((arModelGroundRef.current as AREntity | null)?.object3D);
       arModelGroundRef.current?.remove();
       arModelGroundRef.current = null;
+    };
+  }, [mediaOverlay, arReady]);
+
+  // Representative landmark visual-anchor prototype (AR-05): probes device capability,
+  // listens for vendored AR.js marker lock/loss when supported, and falls back smoothly
+  // to the stabilized compass-anchored 3D placement without blocking controls.
+  useEffect(() => {
+    if (mediaOverlay?.kind !== 'model3d' || !arReady) return;
+    const spec = findVisualAnchorSpec(mediaOverlay.waypoint);
+    if (!spec) return;
+
+    let disposed = false;
+    let markerEl: HTMLElement | null = null;
+    const controller = new VisualAnchorController({
+      onChange: (snap) => {
+        if (!disposed) setVisualAnchorState(snap);
+      },
+    });
+    const onFound = () => controller.onMarkerFound();
+    const onLost = () => controller.onMarkerLost();
+
+    void probeVisualAnchorCapabilities().then((caps) => {
+      if (disposed) return;
+      controller.start(caps, spec);
+      if (caps.supportedMode !== 'compass_fallback') {
+        const scene = document.querySelector('a-scene');
+        if (scene) {
+          const marker = document.createElement('a-marker');
+          marker.setAttribute('preset', spec.markerPreset);
+          marker.setAttribute('data-visual-anchor', spec.landmarkKey);
+          marker.addEventListener('markerFound', onFound);
+          marker.addEventListener('markerLost', onLost);
+          scene.appendChild(marker);
+          markerEl = marker;
+        }
+      }
+    });
+
+    return () => {
+      disposed = true;
+      controller.dispose();
+      if (markerEl) {
+        markerEl.removeEventListener('markerFound', onFound);
+        markerEl.removeEventListener('markerLost', onLost);
+        markerEl.remove();
+        markerEl = null;
+      }
+      setVisualAnchorState(null);
     };
   }, [mediaOverlay, arReady]);
 
@@ -1453,6 +1508,15 @@ const PathfinderPage = () => {
             <p className="text-[10px] font-bold uppercase tracking-widest text-crimson-400 mb-1">
               {mediaOverlay.waypoint.type.replace('_', ' ')}
             </p>
+            {visualAnchorState && (
+              <p
+                data-testid="visual-anchor-badge"
+                data-anchor-state={visualAnchorState.state}
+                className="inline-block mb-2 px-2.5 py-0.5 rounded-full bg-black/70 border border-white/20 text-[11px] font-medium text-stone-200"
+              >
+                {visualAnchorState.badgeText}
+              </p>
+            )}
             <h3 className="text-lg font-bold text-white mb-1">{mediaOverlay.waypoint.name}</h3>
             <p className="text-sm text-stone-300 mb-1">{mediaOverlay.waypoint.description}</p>
             <p className="text-[11px] text-stone-400 mb-3">Drag left/right to spin · pinch or scroll to resize</p>

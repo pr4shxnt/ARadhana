@@ -547,3 +547,45 @@ test('AR-04: 6 mixed media transitions dispose Three.js GPU resources, avoid red
   expect(finalDisposed.textures).toBeGreaterThanOrEqual(6);
   expect(api.unexpected).toEqual([]);
 });
+
+test('AR-05: visual-anchor prototype handles unsupported fallback, marker lock acquisition, lock-loss fallback, and clean teardown', async ({ page }) => {
+  // 1. Unsupported browser (no a-marker / camera API) falls back cleanly to compass anchor
+  const apiUnsupported = await installSensors(page, { visualMarkerSupported: false });
+  await start(page);
+  const modFallback = progress(5, true, false, true);
+  modFallback.nextWaypoint = { ...modFallback.nextWaypoint, id: 'nandi-fallback', name: 'Nandi Statue' };
+  apiUnsupported.send({ ...modFallback, seq: 1 });
+  await expect(page.getByTestId('visual-anchor-badge')).toContainText(/compass anchor fallback/i);
+  await expect(page.getByTestId('visual-anchor-badge')).toHaveAttribute('data-anchor-state', 'unsupported');
+  await page.getByRole('button', { name: 'End navigation' }).click();
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+  expect(apiUnsupported.unexpected).toEqual([]);
+});
+
+test('AR-05: supported visual-anchor prototype locks on markerFound, recovers via compass fallback on markerLost, and tears down cleanly', async ({ page }) => {
+  const api = await installSensors(page, { visualMarkerSupported: true });
+  await start(page);
+  const mod = progress(5, true, false, true);
+  mod.nextWaypoint = { ...mod.nextWaypoint, id: 'nandi-lock', name: 'Nandi Statue' };
+  api.send({ ...mod, seq: 1 });
+
+  await expect(page.locator('a-marker[data-visual-anchor="nandi-statue"]')).toHaveCount(1);
+  await expect(page.getByTestId('visual-anchor-badge')).toHaveAttribute('data-anchor-state', 'searching');
+
+  // Acquire visual lock -> badge reports locked
+  await page.locator('a-marker[data-visual-anchor="nandi-statue"]').dispatchEvent('markerFound');
+  await expect(page.getByTestId('visual-anchor-badge')).toHaveText('Visual anchor locked');
+  await expect(page.getByTestId('visual-anchor-badge')).toHaveAttribute('data-anchor-state', 'locked');
+
+  // Lose visual lock -> after 3s lock-loss grace, falls back smoothly without losing controls
+  await page.locator('a-marker[data-visual-anchor="nandi-statue"]').dispatchEvent('markerLost');
+  await page.clock.runFor(3_100);
+  await expect(page.getByTestId('visual-anchor-badge')).toContainText(/Visual lock lost/i);
+  await expect(page.getByTestId('visual-anchor-badge')).toHaveAttribute('data-anchor-state', 'lost_fallback');
+
+  // Unforced End navigation works and releases every timer/listener/marker
+  await page.getByRole('button', { name: 'End navigation' }).click();
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+  await expect(page.locator('a-marker')).toHaveCount(0);
+  expect(api.unexpected).toEqual([]);
+});

@@ -8,6 +8,7 @@ export interface SensorOptions {
   sceneLoaded?: boolean;
   playReject?: boolean;
   delayOpen?: boolean;
+  visualMarkerSupported?: boolean;
 }
 
 type GPSInput = { kind: 'gps'; lat: number; long: number; accuracy: number };
@@ -228,6 +229,13 @@ function installDriver(options: SensorOptions) {
   }
   customElements.define('a-scene', Scene);
   for (const name of ['a-camera', 'a-video', 'a-entity', 'a-circle']) customElements.define(name, class extends Entity {});
+  if (options.visualMarkerSupported) {
+    customElements.define('a-marker', class extends Entity {});
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: () => Promise.resolve({ getTracks: () => [] }) },
+    });
+  }
   Object.defineProperties(HTMLMediaElement.prototype, {
     play: { configurable: true, value: () => options.playReject ? Promise.reject(new Error('Synthetic autoplay rejected')) : Promise.resolve() },
     pause: { configurable: true, value: () => {} },
