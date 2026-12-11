@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:baseline": "playwright test",
+    "test:unit": "node scripts/run-unit-tests.mjs",
     "test:typecheck": "tsc -p tsconfig.tests.json",
     "test:lint": "eslint playwright.config.ts tests/helpers/api.ts tests/baseline.spec.ts --max-warnings 0"
   },
