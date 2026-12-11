@@ -17,6 +17,8 @@ On 2026-12-11 the operator explicitly confirmed: **"No data to migrate; authoriz
 
 ## Privacy and Redaction Rules
 
+- Import output paths must name distinct **new** files. Existing paths, including source snapshot aliases through symlinks/hardlinks, are rejected before extraction or target writes. Report and private snapshot writers use exclusive creation; choose new report filenames on reruns.
+
 - **Private snapshot artifacts (`writePrivateSnapshot`):** Preserve sensitive source fields (`password`, `refreshToken`, `resetToken`, `verifyToken`, `token`) so target accounts retain exact historical credentials/tokens, written strictly with owner-only `0600` file permissions in `0700` parent directories.
 - **Redacted reports (`buildRedactedReport`):** Never emit password hashes, refresh/reset/verify/session tokens, or credentialed database URIs. Secret field presence is summarized only as counts per collection.
 

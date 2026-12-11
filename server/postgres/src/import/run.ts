@@ -136,7 +136,7 @@ export function parseImportArgv(argv: string[]): ImportCliArgs {
 function writeRedactedReportFile(destPath: string, report: RedactedRehearsalReport): void {
   const absPath = path.resolve(destPath);
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
-  fs.writeFileSync(absPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(absPath, JSON.stringify(report, null, 2) + '\n', { encoding: 'utf8', flag: 'wx', mode: 0o600 });
 }
 
 const DEFAULT_RECOVERY_GUIDANCE = [
@@ -147,6 +147,20 @@ const DEFAULT_RECOVERY_GUIDANCE = [
 ];
 
 export async function runImport(args: ImportCliArgs): Promise<{ exitCode: number; report: RedactedRehearsalReport }> {
+  // Validate every output before extraction, target mutation or private output.
+  // New-file-only outputs eliminate inode aliases and TOCTOU replacement of a
+  // source artifact; the writers independently enforce exclusive creation.
+  const outputs = [args.reportOut, args.privateSnapshotOut].filter((p): p is string => Boolean(p));
+  const identities = new Set<string>();
+  for (const output of outputs) {
+    const absolute = path.resolve(output);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true, mode: 0o700 });
+    const identity = path.join(fs.realpathSync(path.dirname(absolute)), path.basename(absolute));
+    if (identities.has(identity) || fs.existsSync(absolute) || fs.lstatSync(absolute, { throwIfNoEntry: false })) {
+      throw new ImportError('UNSAFE_OUTPUT_PATH', 'Import outputs must be distinct new files; existing paths and aliases are refused');
+    }
+    identities.add(identity);
+  }
   // 1. Validate target early in rehearsal mode so unsafe targets fail BEFORE any source extraction or writes.
   let validatedTargetUrl: URL | undefined;
   if (args.mode === 'rehearsal') {

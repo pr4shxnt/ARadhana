@@ -319,7 +319,11 @@ export function writePrivateSnapshot(snapshot: SourceSnapshot, destPath: string)
     ),
   };
   const body = JSON.stringify(payload, null, 2);
-  fs.writeFileSync(absPath, body, { mode: 0o600 });
-  fs.chmodSync(absPath, 0o600);
+  // Exclusive creation refuses existing files, symlinks and hardlink aliases.
+  const fd = fs.openSync(absPath, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW, 0o600);
+  try {
+    fs.fchmodSync(fd, 0o600);
+    fs.writeFileSync(fd, body);
+  } finally { fs.closeSync(fd); }
   return { filePath: absPath, fileSha256: sha256(body) };
 }
