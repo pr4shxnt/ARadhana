@@ -10,6 +10,7 @@ export interface VisitingPlace {
   badge?: string;
   /** Unique users who completed this place — denormalized counter, not computed per request. */
   visitor_count?: number;
+  visit_threshold_meters?: number;
 }
 
 interface CreateVisitingPlaceRequest {

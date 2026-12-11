@@ -6,6 +6,12 @@ import { useGetPlaceQuizQuery } from '../store/api/arApi';
 import { useLazyGetVisitingRoutesQuery } from '../store/api/visitingRoutesApi';
 import { Gamepad2, MapPin, Medal, Users } from 'lucide-react';
 import { loadScript } from '../lib/loadScript';
+import {
+  GpsSession,
+  type GpsSessionState,
+  type ProgressView,
+  type VisitResultView,
+} from '../lib/tracking/gpsSession.ts';
 
 const WS_URL = import.meta.env.VITE_WS_URL ?? 'ws://localhost:3000';
 
@@ -67,21 +73,7 @@ interface NextWaypoint {
   coordinates: { lat: string; long: string };
 }
 
-interface ProgressMessage {
-  type: 'progress';
-  nextWaypoint: NextWaypoint | null;
-  distanceMeters: number | null;
-  bearingDegrees: number | null;
-  arrived: boolean;
-  allVisited: boolean;
-}
-
-interface VisitResultMessage {
-  type: 'visit_result';
-  confirmed: boolean;
-  reason?: string;
-  route_id?: string;
-}
+type ProgressMessage = ProgressView;
 
 interface MediaOverlay {
   kind: 'image' | 'video' | 'model3d';
@@ -103,6 +95,8 @@ type Phase = 'gate' | 'loading' | 'active';
 // Mirrors the official AR.js location-based example (docs: location-based-aframe):
 // the scene must be a non-embedded, direct child of <body> — `embedded` mode breaks
 // the videoTexture webcam feed sizing, which shows up as a black screen / no camera.
+// Deliberately omits `gps-new-camera` so AR.js does not start a competing geolocation
+// watch; accepted ENU fixes are bridged from the single application-owned GpsSession.
 const AR_SCENE_HTML = `
   <a-scene
     vr-mode-ui="enabled: false"
@@ -111,7 +105,7 @@ const AR_SCENE_HTML = `
     loading-screen="enabled: false">
     <a-camera
       id="camera"
-      gps-new-camera="gpsMinDistance: 3"
+      data-gps-bridge="session"
       arjs-device-orientation-controls="smoothingFactor: 0.8"
       look-controls-enabled="false">
     </a-camera>
@@ -146,6 +140,7 @@ const PathfinderPage = () => {
   const [phase, setPhase] = useState<Phase>('gate');
   const [gateError, setGateError] = useState<string | null>(null);
   const [progressMsg, setProgressMsg] = useState<ProgressMessage | null>(null);
+  const [gpsSessionState, setGpsSessionState] = useState<GpsSessionState | null>(null);
   const [calibrating, setCalibrating] = useState(false);
   const [headingDisplay, setHeadingDisplay] = useState<number | null>(null);
   const [arReady, setArReady] = useState(false);
@@ -165,8 +160,7 @@ const PathfinderPage = () => {
   const [demoLoadingPlaceId, setDemoLoadingPlaceId] = useState<string | null>(null);
   const [fetchRoutes] = useLazyGetVisitingRoutesQuery();
 
-  const wsRef = useRef<WebSocket | null>(null);
-  const watchIdRef = useRef<number | null>(null);
+  const gpsSessionRef = useRef<GpsSession | null>(null);
   const smoothedHeadingRef = useRef<number | null>(null);
   const arrowSvgRef = useRef<SVGSVGElement | null>(null);
   const distTextRef = useRef<HTMLDivElement | null>(null);
@@ -570,48 +564,56 @@ const PathfinderPage = () => {
     const current = () => sessionGenerationRef.current === generation;
     await startProgress({ visiting_place_id: visitingPlaceId }).unwrap();
     if (!current()) return;
-    const { ticket } = await getTicket().unwrap();
-    if (!current()) return;
 
-    const ws = new WebSocket(`${WS_URL}/ws/pathfinder?ticket=${ticket}&visiting_place_id=${visitingPlaceId}`);
-    wsRef.current = ws;
-
-    ws.onmessage = (event) => {
-      if (!current() || wsRef.current !== ws) return;
-      try {
-        const msg = JSON.parse(event.data) as ProgressMessage | VisitResultMessage;
-        if (msg.type === 'progress') {
-          setProgressMsg(msg);
-          // Once we walk out of range, allow the prompt to reappear on the next arrival.
-          if (!msg.arrived) setDismissedWaypointId(null);
-        } else if (msg.type === 'visit_result') {
-          setConfirming(false);
-          if (msg.confirmed) {
-            showToast('Checkpoint reached!');
-          } else if (msg.reason) {
-            showToast(msg.reason);
-          }
+    const placeThreshold = places.find((p) => p.id === visitingPlaceId)?.visit_threshold_meters;
+    const session = new GpsSession({
+      wsBaseUrl: WS_URL,
+      visitingPlaceId,
+      getTicket: () => getTicket().unwrap(),
+      thresholdMeters: typeof placeThreshold === 'number' && placeThreshold > 0 ? placeThreshold : undefined,
+      onFirstOpen: () => {
+        if (!current() || gpsSessionRef.current !== session) return;
+        setPhase('active');
+        // AppLayout hides the dock while this param is present.
+        navigate('/explore?ar=1', { replace: true });
+      },
+      onProgress: (msg: ProgressView) => {
+        if (!current() || gpsSessionRef.current !== session) return;
+        setProgressMsg(msg);
+        // Once arrival hysteresis exits cleanly, allow the prompt to reappear on next dwell arrival.
+        if (!msg.arrived) setDismissedWaypointId(null);
+      },
+      onVisitResult: (msg: VisitResultView) => {
+        if (!current() || gpsSessionRef.current !== session) return;
+        setConfirming(false);
+        if (msg.confirmed) {
+          showToast('Checkpoint reached!');
+        } else if (msg.reason) {
+          showToast(msg.reason);
         }
-      } catch {
-        // ignore malformed frames
-      }
-    };
-
-    ws.onopen = () => {
-      if (!current() || wsRef.current !== ws || watchIdRef.current != null) return;
-      watchIdRef.current = navigator.geolocation.watchPosition(
-        (pos) => {
-          if (current() && wsRef.current === ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'location', lat: pos.coords.latitude, long: pos.coords.longitude, accuracy: pos.coords.accuracy }));
-          }
-        },
-        () => {},
-        { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
-      );
-      setPhase('active');
-      // AppLayout hides the dock while this param is present.
-      navigate('/explore?ar=1', { replace: true });
-    };
+      },
+      onStateChange: (nextState) => {
+        if (!current() || gpsSessionRef.current !== session) return;
+        setGpsSessionState(nextState);
+      },
+      onAcceptedFix: (fix) => {
+        if (!current() || gpsSessionRef.current !== session) return;
+        const cameraEl = document.getElementById('camera') as AREntity | null;
+        if (!cameraEl) return;
+        cameraEl.dataset.gpsLat = String(fix.lat);
+        cameraEl.dataset.gpsLng = String(fix.lng);
+        cameraEl.dataset.gpsAccuracy = String(fix.reportedAccuracyMeters);
+        cameraEl.dataset.enuEast = String(fix.eastMeters);
+        cameraEl.dataset.enuNorth = String(fix.northMeters);
+      },
+      onDisconnectResetConfirm: () => {
+        if (!current() || gpsSessionRef.current !== session) return;
+        setConfirming(false);
+      },
+    });
+    gpsSessionRef.current = session;
+    setGpsSessionState(session.currentState);
+    await session.connect();
   };
 
   const start = async (placeId: string) => {
@@ -704,12 +706,8 @@ const PathfinderPage = () => {
 
   const stopNavigation = () => {
     sessionGenerationRef.current += 1;
-    wsRef.current?.close();
-    wsRef.current = null;
-    if (watchIdRef.current != null) {
-      navigator.geolocation.clearWatch(watchIdRef.current);
-      watchIdRef.current = null;
-    }
+    gpsSessionRef.current?.dispose();
+    gpsSessionRef.current = null;
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     if (sideQuestIntervalRef.current) {
       clearInterval(sideQuestIntervalRef.current);
@@ -730,6 +728,7 @@ const PathfinderPage = () => {
     setArReady(false); // unmounts the a-scene via the arReady effect cleanup
     setArError(null);
     setProgressMsg(null);
+    setGpsSessionState(null);
     setDismissedWaypointId(null);
     setConfirming(false);
     setToast(null);
@@ -762,10 +761,12 @@ const PathfinderPage = () => {
       });
       return;
     }
-    const ws = wsRef.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const sent = gpsSessionRef.current?.sendConfirmVisit(routeId) ?? false;
+    if (!sent) {
+      showToast('Waiting for connection before confirming checkpoint.');
+      return;
+    }
     setConfirming(true);
-    ws.send(JSON.stringify({ type: 'confirm_visit', route_id: routeId }));
   };
 
   // "I am here" — confirm the checkpoint and reveal its image (e.g. turn directions).
@@ -1176,6 +1177,24 @@ const PathfinderPage = () => {
           {arError}
         </div>
       )}
+      {!isDemoMode && (gpsSessionState?.socketMessage || gpsSessionState?.gpsMessage) && (
+        <div
+          data-testid="gps-status-banner"
+          role="status"
+          className="absolute top-28 left-3 right-3 z-20 space-y-1.5 pointer-events-none"
+        >
+          {gpsSessionState.socketMessage && (
+            <div className="bg-amber-500/20 border border-amber-400/50 text-amber-100 text-xs font-medium px-3 py-2 rounded-md text-center">
+              {gpsSessionState.socketMessage}
+            </div>
+          )}
+          {gpsSessionState.gpsMessage && (
+            <div className="bg-amber-500/20 border border-amber-400/50 text-amber-100 text-xs font-medium px-3 py-2 rounded-md text-center">
+              {gpsSessionState.gpsMessage}
+            </div>
+          )}
+        </div>
+      )}
       {calibrating && (
         <div className="absolute top-20 left-3 right-3 z-20 bg-crimson-500/15 border border-crimson-500/40 text-crimson-300 text-xs px-3 py-2 rounded-md text-center">
           ↺ Wave your phone in a figure-8 to calibrate the compass
@@ -1261,7 +1280,7 @@ const PathfinderPage = () => {
               <button
                 type="button"
                 onClick={confirmArrival}
-                disabled={confirming}
+                disabled={confirming || (!isDemoMode && gpsSessionState?.socketStatus !== 'connected')}
                 className="flex-1 py-2.5 rounded-full bg-gradient-to-r from-crimson-500 to-crimson-700 text-white text-sm font-semibold shadow-lg shadow-crimson-500/30 active:scale-95 transition-transform disabled:opacity-60"
               >
                 {confirming ? 'Confirming…' : 'I have arrived'}

@@ -55,7 +55,11 @@ declare global { interface Window { sensorProbe: SensorProbe } }
 /** Serializable boundary driver. Never imports/calls application tracking functions. */
 function installDriver(options: SensorOptions) {
   let inheritedOwner = false;
-  const owned = () => inheritedOwner || new Error().stack?.includes('/src/pages/PathfinderPage.tsx') === true;
+  const owned = () => {
+    if (inheritedOwner) return true;
+    const stack = new Error().stack ?? '';
+    return stack.includes('/src/pages/PathfinderPage.tsx') || stack.includes('/src/lib/tracking/');
+  };
   const runOwned = <T>(fn: () => T): T => {
     const before = inheritedOwner;
     inheritedOwner = true;
@@ -294,5 +298,6 @@ export async function installSensors(page: Page, options: SensorOptions = {}) {
   return { ...api, frames, sockets, startRequested, ticketRequested,
     holdStart: (promise: Promise<void>) => { startGate = promise; }, holdTicket: (promise: Promise<void>) => { ticketGate = promise; },
     send: (message: unknown) => sockets.at(-1)!.send(JSON.stringify(message)),
+    closeLatestSocket: () => sockets.at(-1)?.close(),
   };
 }

@@ -39,15 +39,18 @@ test('sensor tracer repeats timestamped GPS and heading observations in fresh co
         await page.evaluate((input) => window.sensorProbe.input(input), step.input);
         await expect(page.getByText(step.heading!, { exact: true })).toBeVisible();
         await expect(page.getByText(/figure-8/)).toHaveCount(step.calibrating ? 1 : 0);
-        const expectedFrames = trace.filter((s) => s.input.ordinal <= step.input.ordinal && s.input.kind === 'gps').map((s) => {
-          const input = s.input;
-          if (input.kind !== 'gps') throw new Error('Expected GPS');
-          return { type: 'location', lat: input.lat, long: input.long, accuracy: input.accuracy };
-        });
-        await expect.poll(() => api.frames).toEqual(expectedFrames);
-        const arrival = step.distance === 5;
-        await expect(page.getByRole('heading', { name: 'Have you reached Synthetic Courtyard?' })).toHaveCount(arrival ? 1 : 0);
-        observations.push({ atMs: time, heading: await page.getByText(step.heading!, { exact: true }).textContent(), calibration: step.calibrating, arrival, frames: [...api.frames] });
+        const gpsInputsSoFar = trace.filter((s) => s.input.ordinal <= step.input.ordinal && s.input.kind === 'gps');
+        await expect.poll(() => api.frames.length).toBe(gpsInputsSoFar.length);
+        for (let i = 0; i < gpsInputsSoFar.length; i += 1) {
+          const frame = api.frames[i] as { type: string; seq: number; lat: number; long: number; accuracy: number; sampleTimestamp: number };
+          const src = gpsInputsSoFar[i]!.input;
+          if (src.kind !== 'gps') throw new Error('Expected GPS');
+          expect(frame.type).toBe('location');
+          expect(frame.seq).toBe(i + 1);
+          expect(frame.accuracy).toBeGreaterThanOrEqual(src.accuracy);
+          expect(Number.isFinite(frame.sampleTimestamp)).toBe(true);
+        }
+        observations.push({ atMs: time, heading: await page.getByText(step.heading!, { exact: true }).textContent(), calibration: step.calibrating, frames: [...api.frames] });
       }
       runs.push(observations);
       await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
@@ -165,13 +168,23 @@ for (const options of [{ permission: 'denied' }, { permission: 'reject' }, { mis
   });
 }
 
-test('sensor GPS denied unavailable timeout inject and recover without invented feedback', async ({ page }) => {
+test('sensor GPS denied unavailable timeout inject visible recovery banners and recover on fresh fix', async ({ page }) => {
   const api = await installSensors(page, { vendorFailure: true });
   await start(page);
-  for (const error of errors) await page.evaluate((code) => window.sensorProbe.error(code), error.code);
+  const expectedSnippets = [
+    /Location permission denied/i,
+    /GPS signal unavailable/i,
+    /GPS timed out/i,
+  ];
+  for (let i = 0; i < errors.length; i += 1) {
+    await page.evaluate((code) => window.sensorProbe.error(code), errors[i]!.code);
+    await expect(page.getByTestId('gps-status-banner')).toContainText(expectedSnippets[i]!);
+  }
   expect(await page.evaluate(() => window.sensorProbe.gpsErrors)).toEqual([1, 2, 3]);
   await page.evaluate(() => window.sensorProbe.input({ kind: 'gps', lat: 27, long: 85, accuracy: 4, atMs: 0, sampleTimestamp: 0, ordinal: 0 }));
-  await expect.poll(() => api.frames).toEqual([{ type: 'location', lat: 27, long: 85, accuracy: 4 }]);
+  await expect.poll(() => api.frames.length).toBe(1);
+  expect(api.frames[0]).toMatchObject({ type: 'location', seq: 1, lat: 27, long: 85, accuracy: 4 });
+  await expect(page.getByTestId('gps-status-banner')).toHaveCount(0);
   await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
   await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
 });
@@ -259,4 +272,129 @@ test('sensor media rejection retains tap fallback and pending model load is disp
   await page.clock.runFor(100);
   await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
   expect(await page.evaluate(() => window.sensorProbe.liveEntities())).toBe(0);
+});
+
+test('GPS-01: AR scene removes gps-new-camera and keeps exactly 1 geolocation watch across 3 restarts', async ({ page }) => {
+  const api = await installSensors(page);
+  await start(page);
+  for (let cycle = 0; cycle < 3; cycle += 1) {
+    if (cycle > 0) {
+      await page.getByRole('button', { name: /Synthetic Site/ }).click({ force: true });
+      await expect(page.getByRole('button', { name: 'End navigation' })).toBeVisible();
+    }
+    const camAttrs = await page.evaluate(() => {
+      const cam = document.getElementById('camera');
+      return {
+        hasGpsNewCamera: cam?.hasAttribute('gps-new-camera') ?? false,
+        bridge: cam?.getAttribute('data-gps-bridge') ?? null,
+      };
+    });
+    expect(camAttrs).toEqual({ hasGpsNewCamera: false, bridge: 'session' });
+    expect(await page.evaluate(() => window.sensorProbe.snapshot().watches)).toBe(1);
+
+    await page.evaluate(() =>
+      window.sensorProbe.input({ kind: 'gps', lat: 27.0002, long: 85, accuracy: 6, atMs: 0, sampleTimestamp: 0, ordinal: 1 }),
+    );
+    await expect.poll(() => page.evaluate(() => document.getElementById('camera')?.dataset.gpsBridge)).toBe('session');
+    await expect.poll(() => page.evaluate(() => Number(document.getElementById('camera')?.dataset.gpsAccuracy))).toBeGreaterThanOrEqual(6);
+
+    await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
+    await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+  }
+  expect(api.unexpected).toEqual([]);
+});
+
+test('GPS-03 & GPS-05: local guidance updates under stalled WS, ignores stale seq, and dwell/hysteresis eliminates boundary chatter', async ({ page }) => {
+  const api = await installSensors(page, { vendorFailure: true });
+  await start(page);
+
+  // Supply initial heading + waypoint snapshot at (27, 85) with thresholdMeters=10
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'orientation', alpha: 0, beta: 0, gamma: 0, absolute: true, atMs: 0, sampleTimestamp: 0, ordinal: 0 }),
+  );
+  api.send({ ...progress(50, false), seq: 2, thresholdMeters: 10 });
+  await expect(page.getByText('Synthetic Courtyard', { exact: true })).toBeVisible();
+
+  // Move to ~22m North with ZERO server progress replies — local HUD distance updates immediately!
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'gps', lat: 27.0002, long: 85, accuracy: 5, atMs: 1000, sampleTimestamp: 0, ordinal: 1 }),
+  );
+  await expect(page.getByText(/2[0-4] m/)).toBeVisible();
+
+  // Delayed out-of-order server frame seq=1 carrying stale 999m distance MUST NOT regress local HUD!
+  api.send({ ...progress(999, false), seq: 1, thresholdMeters: 10 });
+  await page.clock.runFor(100);
+  await expect(page.getByText('999 m')).toHaveCount(0);
+  await expect(page.getByText(/2[0-4] m/)).toBeVisible();
+
+  // Approach inside 10m (5m North -> ~5.5m away) and dwell for 2000ms
+  await page.clock.runFor(16_000); // > resetGapMs so filter jumps straight to new position
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'gps', lat: 27.00005, long: 85, accuracy: 5, atMs: 17000, sampleTimestamp: 0, ordinal: 2 }),
+  );
+  // Before 2000ms dwell elapses, arrival prompt is NOT open yet
+  await page.clock.runFor(1_000);
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'gps', lat: 27.00005, long: 85, accuracy: 5, atMs: 18000, sampleTimestamp: 0, ordinal: 3 }),
+  );
+  await expect(page.getByRole('heading', { name: 'Have you reached Synthetic Courtyard?' })).toHaveCount(0);
+
+  // At >= 2000ms continuous dwell, arrival prompt opens!
+  await page.clock.runFor(1_200);
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'gps', lat: 27.00005, long: 85, accuracy: 5, atMs: 19200, sampleTimestamp: 0, ordinal: 4 }),
+  );
+  await expect(page.getByRole('heading', { name: 'Have you reached Synthetic Courtyard?' })).toBeVisible();
+
+  // Brief boundary excursion to ~12m (inside 10m + 5m exit hysteresis) MUST NOT close prompt!
+  await page.clock.runFor(1_000);
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'gps', lat: 27.00011, long: 85, accuracy: 5, atMs: 20200, sampleTimestamp: 0, ordinal: 5 }),
+  );
+  await expect(page.getByRole('heading', { name: 'Have you reached Synthetic Courtyard?' })).toBeVisible();
+
+  // Stepping clearly outside exit hysteresis (~33m North > 15m) closes prompt cleanly
+  await page.clock.runFor(16_000);
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'gps', lat: 27.0003, long: 85, accuracy: 5, atMs: 36200, sampleTimestamp: 0, ordinal: 6 }),
+  );
+  await expect(page.getByRole('heading', { name: 'Have you reached Synthetic Courtyard?' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+});
+
+test('GPS-06: stale-fix watchdog and WS reconnect show visible recovery and never replay stale confirm_visit', async ({ page }) => {
+  const api = await installSensors(page, { vendorFailure: true });
+  await start(page);
+  api.send({ ...progress(5, true), seq: 1, thresholdMeters: 10 });
+  await expect(page.getByRole('heading', { name: 'Have you reached Synthetic Courtyard?' })).toBeVisible();
+
+  // Tap "I have arrived" -> sends 1 confirm_visit frame
+  await page.getByRole('button', { name: 'I have arrived' }).click();
+  await expect.poll(() => api.frames.filter((f) => (f as { type: string }).type === 'confirm_visit').length).toBe(1);
+
+  // Force WebSocket drop BEFORE visit_result arrives -> reconnecting banner appears & confirming resets
+  api.closeLatestSocket();
+  await expect(page.getByTestId('gps-status-banner')).toContainText(/reconnecting/i);
+
+  // Advance backoff timer (1000ms) -> reconnect fetches fresh ticket & opens socket #2 with STILL 1 watch
+  await page.clock.runFor(1_200);
+  await expect.poll(() => api.sockets.length).toBe(2);
+  await expect(page.getByTestId('gps-status-banner')).toHaveCount(0);
+  expect(await page.evaluate(() => window.sensorProbe.snapshot().watches)).toBe(1);
+
+  // CRITICAL (T-04-05): confirm_visit count MUST stay 1 — never auto-replayed on reconnect!
+  await page.clock.runFor(500);
+  expect(api.frames.filter((f) => (f as { type: string }).type === 'confirm_visit')).toHaveLength(1);
+
+  // Inject one valid fix, then advance past stale-fix watchdog (10s) -> stale banner appears!
+  await page.evaluate(() =>
+    window.sensorProbe.input({ kind: 'gps', lat: 27, long: 85, accuracy: 5, atMs: 0, sampleTimestamp: 0, ordinal: 1 }),
+  );
+  await page.clock.runFor(10_500);
+  await expect(page.getByTestId('gps-status-banner')).toContainText(/GPS signal is stale/i);
+
+  await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
 });
