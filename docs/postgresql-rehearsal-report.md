@@ -8,6 +8,12 @@
 
 ## 1. Automated Composite Regression Gate (10/10 Passed)
 
+### Fresh-start revalidation — 2026-12-11
+
+All ten commands below were rerun successfully after recreating the isolated PostgreSQL cluster and synthetic MongoDB service (`127.0.0.1:55433`). Foundation: **41/41** tests in **190.08s**, server baseline: **17/17** in **4.43s**, browser baseline: **25/25** in **59.9s**; no skipped tests. Both server builds, inventory verification, client lint (zero warnings), test lint, test typecheck and client production build passed. The client build emitted the existing >500 kB chunk-size advisory; browser error-path tests deliberately logged vendor-load failures. These are not a zero-warning build claim. Raw local logs are under `/tmp/aradhana-pg-phase02/`; no private retained data is present.
+
+The table below preserves the earlier run's individual command timings; they are historical, not timings measured by this revalidation. The remaining UAT step is human review of this report and the fresh-start scope decision, not another retained-source selection.
+
 Executed against local PostgreSQL 18 (`127.0.0.1:55432`, parent database `aradhana_pg_test` via `ARADHANA_TEST_POSTGRES_URL`) and an isolated ephemeral loopback MongoDB (`127.0.0.1:27018`, `ARADHANA_TEST_MONGO_URI=mongodb://127.0.0.1:27018/aradhana_baseline_test`, cleaned up on exit):
 
 | Step | Command | Result | Details | Duration |

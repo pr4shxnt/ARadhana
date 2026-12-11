@@ -21,7 +21,7 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 - [x] **DB-04**: Places and waypoints store validated numeric latitude/longitude; waypoint order is unique within a place and invalid coordinate ranges are rejected.
 - [x] **DB-05**: Versioned migrations recreate a clean PostgreSQL database, replay safely, verify against model definitions and report no unexpected drift; constraint validation is checked explicitly.
 - [x] **DB-06**: PostgreSQL seed commands create the sample tours/quizzes and a configurable admin account repeatably without deleting existing progress or changing credentials unexpectedly.
-- [ ] **DB-07**: An import rehearsal inventories source records, maps legacy IDs/references, reports duplicates/orphans, reconciles histories/counts/balances and documents recovery while preserving the source database.
+- [x] **DB-07**: An import rehearsal inventories source records, maps legacy IDs/references, reports duplicates/orphans, reconciles histories/counts/balances and documents recovery while preserving the source database. **Fresh-start scope approved 2026-12-11:** user confirmed no data to migrate; retained-source work is not applicable. Synthetic tooling/recovery evidence passed; no actual-source acceptance is claimed.
 
 ### Compatible application and atomic business operations
 
@@ -92,7 +92,7 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 | DB-04 | Phase 2 | Complete |
 | DB-05 | Phase 2 | Complete |
 | DB-06 | Phase 2 | Complete |
-| DB-07 | Phase 2 | Pending |
+| DB-07 | Phase 2 | Complete — approved fresh start; actual source not applicable |
 | APP-01 | Phase 3 | Pending |
 | APP-02 | Phase 3 | Pending |
 | APP-03 | Phase 3 | Pending |

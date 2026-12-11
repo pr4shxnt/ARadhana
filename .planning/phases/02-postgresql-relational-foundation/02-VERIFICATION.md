@@ -2,7 +2,7 @@
 phase: 02-postgresql-relational-foundation
 verified: 2026-12-11T00:15:00+05:45
 status: human_needed
-score: 6/7 requirements verified (DB-01 through DB-06 passed; DB-07 awaiting blocking human checkpoint 02-06-02)
+score: 7/7 requirements addressed for operator-approved fresh-start scope; UAT report review pending
 covered_files:
   - .planning/phases/02-postgresql-relational-foundation/02-01-PLAN.md
   - .planning/phases/02-postgresql-relational-foundation/02-01-SUMMARY.md
@@ -38,9 +38,9 @@ covered_files:
   - server/postgres/src/model/Rewards.ts
 covered_digest: "v4:sha256:1a5faa3ae93610c8c5fef09c9085833e5734c7b44d52c4b109ac24a567cac5a3"
 human_verification:
-  - test: "Retained-source selection and actual-source import rehearsal (02-06-02 / DB-07)"
-    expected: "Operator selects an immutable complete retained-source export or verified read-only MongoDB principal and runs pg:import inventory + rehearsal into an owned rehearsal schema (or explicitly confirms no retained MongoDB dataset exists to preserve)."
-    why_human: "Local MongoDB port 27017 is closed (ECONNREFUSED) and retained source identity/credentials cannot be inferred or fabricated from synthetic fixtures."
+  - test: "Review foundation acceptance report and approved fresh-start scope"
+    expected: "Confirm the documented fresh PostgreSQL provisioning, safe seeds, synthetic import/reconciliation/recovery and 83/83 regression evidence are acceptable; no actual-source rehearsal is claimed."
+    why_human: "The gsd-verify-work confirmation summary requires an explicit user response; no UAT approval has been inferred from the data-source decision."
 ---
 
 # Phase 2 Verification Report: PostgreSQL Relational Foundation
@@ -55,8 +55,8 @@ human_verification:
 | **DB-04** | **VERIFIED** | `places_bounds` / `waypoints_bounds` SQL checks + `waypoints_place_index_key` + strict `parseCoordinate` in `server/postgres/src/import/convert.ts` + `tests/import-convert.test.ts` (2/2 passed) & `tests/import-inventory.test.ts` (3/3 passed). |
 | **DB-05** | **VERIFIED** | 3 versioned migrations recreate 22 tables & 234 validated constraints (`convalidated=true`); `tests/migrations.test.ts` (3/3 passed) proves two-target replay, idempotent re-migrate, `generate --verify`, `sync --dry-run --exit-code`, rollback/replay, and isolated failed-migration batch-1 preservation & retry. |
 | **DB-06** | **VERIFIED** | `server/postgres/src/seeds/{content,admin}.ts`, `tests/seeds.test.ts` (3/3 passed) proving repeatable `seed content` and `seed admin` preserve progress/visits/attempts/wallets/visitor_count, reject incompatible edits over existing attempts, and redact passwords from output. |
-| **DB-07** | **HUMAN_NEEDED** | Synthetic roundtrip, recovery/rollback/concurrency, guarded `pg:import` CLI, and whole-foundation acceptance passed (`import.test.ts` 2/2, `import-recovery.test.ts` 4/4, `acceptance.test.ts` 1/1). **Actual retained-source selection & rehearsal (`02-06-02`) remain pending human authorization.** |
+| **DB-07** | **COMPLETE — APPROVED FRESH-START SCOPE** | Synthetic roundtrip, recovery/rollback/concurrency, guarded `pg:import` CLI and acceptance passed. On 2026-12-11 the operator confirmed "No data to migrate; authorize fresh PostgreSQL start". Actual retained-source work is not applicable; no actual-source acceptance is claimed. |
 
 ## Full Automated Gate Evidence
 
-All 10 composite gate commands passed with 0 failures, 0 skips, and 0 warnings (`83/83` tests: `41` PostgreSQL foundation + `17` server baseline + `25` Playwright browser/sensor baseline). Full command timings and details are published in `docs/postgresql-rehearsal-report.md`.
+All ten composite gate commands were rerun on 2026-12-11 with no failures or skipped tests (`83/83`: `41` PostgreSQL foundation in 190.08s, `17` server baseline in 4.43s, `25` browser baseline in 59.9s). Client lint has zero warnings; client production build retains a >500 kB chunk advisory. See `docs/postgresql-rehearsal-report.md`. Status remains `human_needed` until the UAT review is answered; refresh covered-file fingerprint after final acceptance artifacts are written.

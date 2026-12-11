@@ -50,7 +50,7 @@ Plans:
 2. Database tests reject orphan/duplicate/invalid domain records and verify required fields and validated constraints.
 3. Coordinates and waypoint ordering obey the target schema.
 4. Repeating seeds preserves existing activity; import rehearsal reports ID mappings, reconciliation results and recovery steps.
-**Plans:** 5/6 plans complete; Plan 02-06 automated acceptance & 10-step composite regression gate passed (83/83 tests); awaiting human checkpoint 02-06-02 (retained-source selection) to close DB-07 and Phase 2.
+**Plans:** 6/6 plans complete; all ten composite gate commands revalidated (83/83 tests). Operator resolved 02-06-02 by confirming no data to migrate and authorizing fresh PostgreSQL start. DB-07 closed for that scope; Phase 2 awaits UAT report-review confirmation.
 
 Plans:
 - [x] 02-01-PLAN.md — Isolated PostgreSQL bootstrap, safe fixtures and guarded CLI
@@ -58,7 +58,7 @@ Plans:
 - [x] 02-03-PLAN.md — Migration replay, catalog checks and nondestructive seeds
 - [x] 02-04-PLAN.md — Read-only inventory and strict legacy conversion
 - [x] 02-05-PLAN.md — Durable import, reconciliation and recovery
-- [ ] 02-06-PLAN.md — Full regression gate (passed) and selected-source rehearsal (pending checkpoint 02-06-02)
+- [x] 02-06-PLAN.md — Full regression gate passed; fresh-start decision resolves retained-source checkpoint (no actual source applicable)
 **Planning notes:** Choose account ownership, legacy-ID/UUID mapping and migration tightening before generating schema; keep source data intact.
 
 ### Phase 3: Application migration and consistent rewards
@@ -71,7 +71,7 @@ Plans:
 2. Concurrent visit/quiz requests create one eligible award and a consistent corresponding event/attempt.
 3. Concurrent redemptions cannot overspend; retrying a request returns its existing result without a second deduction.
 4. Balances reconcile to event history and injected failures roll back related writes; reports use bounded relational queries.
-**Plans:** 0/6 plans ready (planned in 6 sequential waves; awaits Phase 2 checkpoint 02-06-02 closure before execution).
+**Plans:** 0/6 plans executed (planned in 6 sequential waves; awaits Phase 2 UAT acceptance before execution).
 
 Plans:
 - [ ] 03-01-PLAN.md — PostgreSQL runtime cutover, defineTable models, opaque IDs and auth/user flows
@@ -145,7 +145,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Verified baseline | 4/4 | Complete    | 2026-12-10 |
-| 2. PostgreSQL relational foundation | 5/6 | In Progress | — |
+| 2. PostgreSQL relational foundation | 6/6 | Awaiting UAT | — |
 | 3. Application migration and consistent rewards | 0/6 | Planned | — |
 | 4. Shared GPS pipeline and stable arrival | 0/4 | Planned | — |
 | 5. Compass and AR stability | 0/4 | Planned | — |
