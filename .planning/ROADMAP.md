@@ -8,10 +8,10 @@ Improve the existing heritage-tour application through six sequential phases: es
 
 - [x] **Phase 1: Verified baseline** — Establish reproducible checks for existing application behavior and browser sensor inputs before migration and tracking changes. (completed 2026-12-10)
 - [x] **Phase 2: PostgreSQL relational foundation** — Provide a reproducible relational schema, migrations, safe sample seeds and a verified source-data conversion rehearsal. (completed 2026-12-11)
-- [ ] **Phase 3: Application migration and consistent rewards** — Run retained application journeys on PostgreSQL and make progress, quiz and redemption effects atomic and retry-safe.
-- [ ] **Phase 4: Shared GPS pipeline and stable arrival** — Provide responsive local guidance from one quality-aware location source and reliable server-validated checkpoint arrival.
-- [ ] **Phase 5: Compass and AR stability** — Improve held-phone orientation and media presentation, and establish a viable visual-anchor strategy with fallback.
-- [ ] **Phase 6: Integrated tour and device validation** — Establish evidence that PostgreSQL-backed tours and tracking improvements work together and can be released and recovered safely.
+- [x] **Phase 3: Application migration and consistent rewards** — Run retained application journeys on PostgreSQL and make progress, quiz and redemption effects atomic and retry-safe. (completed 2026-12-11)
+- [x] **Phase 4: Shared GPS pipeline and stable arrival** — Provide responsive local guidance from one quality-aware location source and reliable server-validated checkpoint arrival. (completed 2026-12-11)
+- [x] **Phase 5: Compass and AR stability** — Improve held-phone orientation and media presentation, and establish a viable visual-anchor strategy with fallback. (completed 2026-12-11)
+- [ ] **Phase 6: Integrated tour and device validation** — Establish evidence that PostgreSQL-backed tours and tracking improvements work together and can be released and recovered safely. *(2/3 plans complete; paused at blocking human checkpoint 06-02-02 for physical Android & iPhone field trials)*
 
 ## Phase Details
 
@@ -130,12 +130,12 @@ Plans:
 2. Android and iPhone field sessions produce documented tracking/latency/frame-time results against selected budgets and the baseline.
 3. Migration/import reconciliation and recovery are rehearsed; the runbook states supported features and remaining limitations.
 4. Every v1 requirement links to verification evidence; missing physical-device access remains explicitly pending.
-**Plans:** 0/3 plans ready (planned in 3 sequential waves; executes after Phase 5).
+**Plans:** 2/3 plans complete (`06-01` VAL-01 verified, `06-03` VAL-03 verified); `06-02` paused at blocking human checkpoint `06-02-02` awaiting physical Android Chrome & iOS Safari field trials (`VAL-02` explicitly pending).
 
 Plans:
-- [ ] 06-01-PLAN.md — Full-stack Playwright + PostgreSQL integrated tour, quiz, redemption and recovery suite
-- [ ] 06-02-PLAN.md — Device/browser matrix, budgets and physical Android/iPhone field validation checkpoint
-- [ ] 06-03-PLAN.md — Production release/recovery runbook and 31-requirement traceability matrix
+- [x] 06-01-PLAN.md — Full-stack Playwright + PostgreSQL integrated tour, quiz, redemption and recovery suite
+- [ ] 06-02-PLAN.md — Device/browser matrix, budgets and physical Android/iPhone field validation checkpoint *(06-02-01 done; 06-02-02 awaiting physical phones)*
+- [x] 06-03-PLAN.md — Production release/recovery runbook and 31-requirement traceability matrix
 **Planning notes:** Do not mark the milestone complete on build success alone or substitute demo mode for physical-device evidence.
 
 ## Progress
@@ -146,10 +146,10 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Verified baseline | 4/4 | Complete    | 2026-12-10 |
 | 2. PostgreSQL relational foundation | 6/6 | Complete    | 2026-12-11 |
-| 3. Application migration and consistent rewards | 4/6 | In Progress | — |
-| 4. Shared GPS pipeline and stable arrival | 0/4 | Planned | — |
-| 5. Compass and AR stability | 0/4 | Planned | — |
-| 6. Integrated tour and device validation | 0/3 | Planned | — |
+| 3. Application migration and consistent rewards | 6/6 | Complete    | 2026-12-11 |
+| 4. Shared GPS pipeline and stable arrival | 4/4 | Complete    | 2026-12-11 |
+| 5. Compass and AR stability | 4/4 | Complete    | 2026-12-11 |
+| 6. Integrated tour and device validation | 2/3 | Paused (VAL-02 physical devices) | — |
 
 ## Deferred Decisions
 
@@ -160,4 +160,4 @@ Plans:
 - Production migration target, source dataset and cutover authorization: establish through rehearsal, not during initialization.
 
 ---
-*Last updated: 2026-12-10 after approved GSD initialization*
+*Last updated: 2026-12-11 after Phase 6 automated/runbook gates passed (`30/31` requirements verified; paused at physical-device checkpoint `VAL-02`)*

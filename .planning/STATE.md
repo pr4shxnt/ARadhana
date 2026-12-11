@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Integrated tour and device validation
-status: executing
-stopped_at: Completed Phase 5 (05-01..04); executing Phase 6 Plan 06-01
-last_updated: "2026-12-11T13:06:00.000Z"
+status: paused_at_human_checkpoint
+stopped_at: Completed 06-01 (VAL-01), 06-02-01 (device matrix/budgets/protocol), and 06-03 (VAL-03); paused at blocking human checkpoint 06-02-02 awaiting physical Android Chrome & iOS Safari field sessions (VAL-02)
+last_updated: "2026-12-11T19:04:00+05:45"
 last_activity: 2026-12-11
-last_activity_desc: Phase 5 complete (AR-01..05 verified); advancing to Phase 6 Integrated tour and device validation
-state_head: 6dba365
+last_activity_desc: 30/31 v1 requirements verified across Phases 1–6; paused honestly at VAL-02 physical Android & iPhone HTTPS field checkpoint
+state_head: c7c002c
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 27
-  completed_plans: 24
-  percent: 83
+  completed_plans: 26
+  percent: 96
 ---
 
 # Project State
@@ -23,74 +23,50 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-10)
 
 **Core value:** A visitor can reliably reach and confirm the correct checkpoint, see its content, and receive the correct reward once.
-**Current focus:** Phase 06 — Integrated tour and device validation
+**Current focus:** Phase 06 — Integrated tour and device validation (paused at blocking human checkpoint `06-02-02` for physical Android & iPhone field trials)
 
 ## Current Position
 
-Phase: 06 (Integrated tour and device validation) — EXECUTING
-Plan: 1 of 3
-Status: Executing
-Last activity: 2026-12-11 — Phase 5 complete (AR-01..05 verified)
+Phase: 06 (Integrated tour and device validation) — PAUSED AT HUMAN CHECKPOINT
+Plan: 26 of 27 plans complete (`06-01` & `06-03` done; `06-02` waiting on `06-02-02` physical Android & iPhone HTTPS sessions)
+Requirements: 30 of 31 v1 requirements VERIFIED (`VAL-02` explicitly PENDING physical devices)
+Status: Paused at `checkpoint:human-verify` (`06-02-02`)
+Last activity: 2026-12-11 — Completed `06-01` (VAL-01), `06-02-01` (device matrix/budgets/protocol), and `06-03` (VAL-03)
 
-Progress: [████████░░] 83% (milestone phases)
+Progress: [█████████░] 96% (26/27 plans; 30/31 requirements verified)
 
-## Performance Metrics
+## Milestone Summary
 
-- Total plans completed: 10
-- Execution time: approximately 53min across plans 01-01 through 02-01
-- Phase 1 has four reviewed plans (ten tasks); all ten tasks complete with 17 passing server cases, 25 passing browser cases, exhaustive 76-endpoint/21-UI-action inventory verifier, zero-warning client lint, and both production builds passing.
-
-**Per-Plan Metrics:**
-
-| Plan | Duration | Tasks | Files |
-|------|----------|-------|-------|
-| Phase 01 P01 | approximately 8min | 3 tasks | 5 files |
-| Phase 01 P02 | approximately 7min | 2 tasks | 8 files |
-| Phase 01 P03 | approximately 9min | 2 tasks | 6 files |
-| Phase 01 P04 | approximately 18min | 3 tasks | 10 files |
-| Phase 02 P01 | 11min | 3 tasks | 14 files |
-| Phase 03 P01 | 15min | 2 tasks | 40 files |
+- **Phase 1 (Verified baseline):** Complete (`4/4` plans; `BASE-01..03` verified)
+- **Phase 2 (PostgreSQL relational foundation):** Complete (`6/6` plans; `DB-01..07` verified; fresh-start scope approved; `44/44` `test:postgres`)
+- **Phase 3 (Application migration and consistent rewards):** Complete (`6/6` plans; `APP-01..03`, `TXN-01..04` verified; zero Mongoose in `server/src/`; O(1) bounded reporting; atomic ledger/idempotent redemptions)
+- **Phase 4 (Shared GPS pipeline and stable arrival):** Complete (`4/4` plans; `GPS-01..06` verified; single-watch `GpsSession`, ENU Kalman filter, dwell/hysteresis arrival, hardened WS burst coalescing & fix-age/accuracy confirmation gates)
+- **Phase 5 (Compass and AR stability):** Complete (`4/4` plans; `AR-01..05` verified; W3C Z-X'-Y'' tilt/rotation-compensated compass, ref-driven zero-rerender HUD, tuned AR.js smoothing, recursive GPU/video disposal, unoccluded `z-50` exit header, capability-gated visual-anchor prototype with fallback)
+- **Phase 6 (Integrated tour and device validation):** `2/3` plans complete (`VAL-01` & `VAL-03` verified; `06-02` paused at `06-02-02` physical Android & iPhone field checkpoint)
+  - All 10 automated composite checks pass: `server:build`, `test:pg` (**33/33**), `test:postgres` (**44/44**), `client:lint --max-warnings 0`, `test:lint`, `test:typecheck`, `client:build`, `test:unit` (**10/10**), `test:baseline` (**33/33**), `test:integrated` (**1/1**), plus `scripts/verify-baseline-inventory.mjs` (`status: "OK"`).
 
 ## Accumulated Context
 
 ### Decisions
 
 - User approved six-phase scope and recommended initialization settings.
-- PostgreSQL/EFC defineTable selected; keep Redis/BullMQ and existing client framework.
-- Standard granularity; sequential execution; research, plan checks, verification and source grounding enabled.
-- Mode yolo applies within authorized work; initialization ends ready to plan, without auto-starting implementation.
-- Use installed EFC 0.12.1 dist/docs; checked-in server/docs is historical.
-- [Phase 01]: Browser baseline uses exact Playwright 1.64.1 and matching Chromium 156 revision 1248; actual React auth flow runs against strict controlled loopback network boundaries.
-- [Phase 01]: Profile drafts initialize on edit-open and survive failed-save RTK refetch; AR typing changes preserve runtime math and payloads.
-- [Phase 01]: Sensor replay keeps replay clock (`atMs`) distinct from sensor `sampleTimestamp`; Pathfinder uses a local `sessionGenerationRef` and effect disposal flags to stop retired callbacks and pending scene listeners; all 27 TODO scaffold HTTP methods are explicitly inventoried as `placeholder`.
-- [Phase 02]: Use marked random schemas in the separately authorized loopback PostgreSQL test database, with no application environment fallback.
-- [Phase 02]: Normal staging boot disables auto-sync; generated EFC SQL owns schema changes. Runtime max 2, 5s idle, 3s connect and 20 prepared statements; CLI defaults remain externally bounded.
-- [Phase 02]: On 2026-12-11 user explicitly confirmed "No data to migrate; authorize fresh PostgreSQL start". DB-07 actual-source work is not applicable to this selected scope; synthetic tests remain tooling evidence only.
-- [Phase 03]: Identity routes use native defineTable accounts, allowlisted DTOs and conditional one-use token claims; malformed/pre-cutover JWT subjects require sign-in.
-
-### Pending Todos
-
-None outside the milestone requirements.
+- PostgreSQL/EFC `defineTable` selected; keep Redis/BullMQ (`server/src/tasks/SendEmail.ts`) and existing client framework.
+- Use installed EFC `0.12.1` `dist/docs`; checked-in `server/docs` is historical.
+- [Phase 02]: On 2026-12-11 user explicitly confirmed fresh PostgreSQL start (`DB-07` actual-source work not applicable; synthetic import/recovery tooling verified).
+- [Phase 03]: Native `defineTable` accounts/content/progress/ledger, conditional one-use token claims, conditional idempotent redemptions, bounded O(1) relational reporting, zero Mongoose runtime dependency.
+- [Phase 04]: Single `GpsSession` watch, ENU Kalman filter preserving conservative reported accuracy, dwell/hysteresis arrival state, server WS sequence/fix-age/accuracy gates and burst coalescing.
+- [Phase 05]: Tilt/rotation-compensated `CompassProcessor` (`tauMs=180`), ref-driven HUD with `useLayoutEffect` synchronous unmount teardown, AR.js `smoothingFactor: 0.35`, bounded `WaypointMediaPreloader` + recursive GPU disposal, capability-gated `VisualAnchorController` prototype with fallback.
+- [Phase 06]: Caught and fixed stale summary cache on `PathfinderPage.exitNavigation()` via `void refetchSummary()`. Strictly enforced `T-06-02`: never mark `VAL-02` passed without physical Android Chrome and iOS Safari HTTPS field sessions.
 
 ### Blockers/Concerns
 
-- Existing setup/EFC changes remain uncommitted; preserve them and account for them in Phase 1 baseline work.
-- PostgreSQL foundation and synthetic conversion/recovery are verified; no retained dataset exists per operator decision. Phase 2 UAT passed, five preservation fixes verified, security threats_open 0 and canonical verification fresh/passed. Phase 3 is authorized.
-- All 27 placeholder HTTP methods across 17 files, logout non-revocation, absent Pathfinder GPS error UI, and `model3d` `z-40` header occlusion are documented honestly in `docs/verified-baseline.md` and `docs/baseline-inventory.json`.
-- Physical-phone access is needed for final tracking acceptance; no device measurements have been completed.
-
-## Deferred Items
-
-| Category | Item | Status | Deferred At | Milestone |
-|----------|------|--------|-------------|-----------|
-| Features | Unrelated scaffold completion, queue replacement, native rewrite, indexed spatial discovery | Deferred | Initialization | Reliability/PostgreSQL |
+- **Blocking Human Checkpoint (`06-02-02` / `VAL-02`):** Physical Android (Chrome) and iPhone (Safari) HTTPS field sessions have not been run yet. Execute the 5 scenarios in `docs/device-field-validation.md` and record measured results to close `VAL-02` and reach 31/31 (100%).
+- Existing pre-GSD setup/EFC edits remain intentionally preserved uncommitted per project convention.
 
 ## Session Continuity
 
-Last session: 2026-12-11T09:41:46.071Z
-Stopped at: Completed 03-01-PLAN.md; execute 03-02 next
-Resume file: None
+Last session: 2026-12-11
+Stopped at: Blocking human checkpoint `06-02-02` (`VAL-02` physical Android Chrome & iOS Safari field trials)
+Resume file: `docs/device-field-validation.md`
 
-Next command: $gsd-execute-phase 3
-
-UAT and verification/security gates passed; execute $gsd-execute-phase 3 sequentially. Preserve all existing setup/EFC edits. Test environment: /tmp/aradhana-pg-phase02/test.env; PostgreSQL port 55432, synthetic MongoDB port 55433.
+Next step: Complete physical Android Chrome and iOS Safari HTTPS field trials per `docs/device-field-validation.md`, log measurements, then run `$gsd-audit-milestone` / `$gsd-complete-milestone`.

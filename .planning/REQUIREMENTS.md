@@ -52,9 +52,9 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 
 ### Integrated field validation and release readiness
 
-- [ ] **VAL-01**: Automated integrated journeys on PostgreSQL cover tour completion, quiz, redemption, resets, migration/import reconciliation and retry/concurrency/failure recovery, with both builds and lint passing.
+- [x] **VAL-01**: Automated integrated journeys on PostgreSQL cover tour completion, quiz, redemption, resets, migration/import reconciliation and retry/concurrency/failure recovery, with both builds and lint passing.
 - [ ] **VAL-02**: Physical Android and iPhone browser sessions record stationary/walking/turning/boundary/interrupted tours, location uncertainty, response delay and frame-time results against baseline; unavailable devices are recorded as pending rather than passed.
-- [ ] **VAL-03**: A release runbook documents setup, environment, migrations, data rehearsal/recovery, verified and unsupported features, tracking fallback and remaining device limitations; all milestone requirements have linked verification evidence.
+- [x] **VAL-03**: A release runbook documents setup, environment, migrations, data rehearsal/recovery, verified and unsupported features, tracking fallback and remaining device limitations; all milestone requirements have linked verification evidence.
 
 ## v2 Requirements
 
@@ -111,14 +111,16 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 | AR-03 | Phase 5 | Complete |
 | AR-04 | Phase 5 | Complete |
 | AR-05 | Phase 5 | Complete |
-| VAL-01 | Phase 6 | Pending |
-| VAL-02 | Phase 6 | Pending |
-| VAL-03 | Phase 6 | Pending |
+| VAL-01 | Phase 6 | Complete |
+| VAL-02 | Phase 6 | Pending — physical Android & iPhone field trials required |
+| VAL-03 | Phase 6 | Complete |
 
 **Coverage:**
 - v1 requirements: 31
 - Mapped to phases: 31
+- Verified: 30
+- Pending human physical-device checkpoint: 1 (`VAL-02`)
 - Unmapped: 0
 
 ---
-*Last updated: 2026-12-10 after approved initialization and roadmap creation*
+*Last updated: 2026-12-11 after Phase 6 automated/runbook verification (`VAL-01` & `VAL-03` Complete; `VAL-02` Pending physical devices)*
