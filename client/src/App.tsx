@@ -19,104 +19,110 @@ import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./components/AppLayout";
+import RouteSeoLayout from "./components/RouteSeo";
 
 const router = createBrowserRouter([
   {
-    path: "/",
-    element: <Navigate to="/login" replace />,
-  },
-  {
-    path: "/login",
-    element: <LoginPage />,
-  },
-  {
-    path: "/register",
-    element: <RegisterPage />,
-  },
-  {
-    element: (
-      <ProtectedRoute>
-        <AppLayout />
-      </ProtectedRoute>
-    ),
+    element: <RouteSeoLayout />,
     children: [
-      // User features — admins are bounced to /admin by ProtectedRoute.
       {
-        path: "/dashboard",
-        element: (
-          <ProtectedRoute roles={["user"]}>
-            <DashboardPage />
-          </ProtectedRoute>
-        ),
+        path: "/",
+        element: <Navigate to="/login" replace />,
       },
       {
-        path: "/profile",
-        element: (
-          <ProtectedRoute roles={["user"]}>
-            <ProfilePage />
-          </ProtectedRoute>
-        ),
+        path: "/login",
+        element: <LoginPage />,
       },
       {
-        path: "/explore",
-        element: (
-          <ProtectedRoute roles={["user"]}>
-            <PathfinderPage />
-          </ProtectedRoute>
-        ),
+        path: "/register",
+        element: <RegisterPage />,
       },
       {
-        path: "/redeem",
         element: (
-          <ProtectedRoute roles={["user"]}>
-            <RedeemPage />
+          <ProtectedRoute>
+            <AppLayout />
           </ProtectedRoute>
         ),
-      },
-      {
-        path: "/quiz/:placeId",
-        element: (
-          <ProtectedRoute roles={["user"]}>
-            <QuizPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: "/people",
-        element: (
-          <ProtectedRoute roles={["user"]}>
-            <PeoplePage />
-          </ProtectedRoute>
-        ),
-      },
-      // Public profiles are viewable by everyone who is signed in, admins included.
-      { path: "/people/:id", element: <PublicProfilePage /> },
-      { path: "/settings", element: <SettingsPage /> },
-      { path: "/privacy-policy", element: <PrivacyPolicyPage /> },
-      // Admin features
-      {
-        path: "/admin",
-        element: (
-          <ProtectedRoute roles={["admin"]}>
-            <AdminDashboardPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: "/admin/users",
-        element: (
-          <ProtectedRoute roles={["admin"]}>
-            <AdminUsersPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: "/admin/waypoint-logger",
-        element: (
-          <ProtectedRoute roles={["admin"]}>
-            <WaypointLoggerPage />
-          </ProtectedRoute>
-        ),
+        children: [
+          // User features — admins are bounced to /admin by ProtectedRoute.
+          {
+            path: "/dashboard",
+            element: (
+              <ProtectedRoute roles={["user"]}>
+                <DashboardPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "/profile",
+            element: (
+              <ProtectedRoute roles={["user"]}>
+                <ProfilePage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "/explore",
+            element: (
+              <ProtectedRoute roles={["user"]}>
+                <PathfinderPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "/redeem",
+            element: (
+              <ProtectedRoute roles={["user"]}>
+                <RedeemPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "/quiz/:placeId",
+            element: (
+              <ProtectedRoute roles={["user"]}>
+                <QuizPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "/people",
+            element: (
+              <ProtectedRoute roles={["user"]}>
+                <PeoplePage />
+              </ProtectedRoute>
+            ),
+          },
+          // Public profiles are viewable by everyone who is signed in, admins included.
+          { path: "/people/:id", element: <PublicProfilePage /> },
+          { path: "/settings", element: <SettingsPage /> },
+          { path: "/privacy-policy", element: <PrivacyPolicyPage /> },
+          // Admin features
+          {
+            path: "/admin",
+            element: (
+              <ProtectedRoute roles={["admin"]}>
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "/admin/users",
+            element: (
+              <ProtectedRoute roles={["admin"]}>
+                <AdminUsersPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "/admin/waypoint-logger",
+            element: (
+              <ProtectedRoute roles={["admin"]}>
+                <WaypointLoggerPage />
+              </ProtectedRoute>
+            ),
+          },
+        ],
       },
     ],
   },

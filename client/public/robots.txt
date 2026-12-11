@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /v1/api/
+Disallow: /ws/
+Disallow: /admin/
+Disallow: /dashboard
+Disallow: /explore
+Disallow: /profile
+Disallow: /settings
+Disallow: /redeem
+Disallow: /quiz/
+
+Sitemap: https://aradhana.siggold.com/sitemap.xml

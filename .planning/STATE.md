@@ -69,6 +69,7 @@ Progress: [█████████░] 96% (26/27 plans; 30/31 requirements 
 |------|------|-------------|--------|
 | 2026-12-11 | `20261211-google-oauth` | End-to-end "Continue with Google" & "Sign up with Google" OAuth 2.0 + PKCE + RS256 OIDC + `OAuthAccount` PostgreSQL migration | Complete |
 | 2026-12-11 | `20261211-ci-cd-deploy` | Restricted VPS `aradhana-deploy` user, local Ed25519 SSH keypair, GitHub Actions secrets, and `.github/workflows/deploy.yml` CI/CD pipeline | Complete |
+| 2026-12-11 | `20261211-seo-favicons-titles` | Full ARadhana favicon/PWA suite, 1200x630 OG image, robots/sitemap, index.html SEO, and dynamic per-route titles/meta (`RouteSeo.tsx`) | Complete |
 
 ## Session Continuity
 
