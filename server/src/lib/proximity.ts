@@ -3,7 +3,7 @@ import type { Place, Waypoint } from '../model/Content.js';
 import type { Progress, ProgressStep } from '../model/Journey.js';
 import { pgPool, withPgTransaction, type PgConnection } from './pgTx.js';
 import { progressDto } from './dto.js';
-import { MILESTONE_POINTS, SIDE_QUEST_POINTS, PLACE_COMPLETE_POINTS } from './arPoints.js';
+import { MILESTONE_POINTS, SIDE_QUEST_POINTS, PLACE_COMPLETE_POINTS } from './rewards.js';
 
 export const DEFAULT_VISIT_THRESHOLD_METERS = 10;
 

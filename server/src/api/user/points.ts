@@ -1,7 +1,8 @@
 import { requireAuth } from 'express-file-cluster/auth';
-import type { Request, Response } from 'express';
-import { getOrCreateLedger, REWARDS } from '../../lib/arPoints.js';
 import type { RouteMeta } from 'express-file-cluster';
+import { getWalletWithHistory, REWARDS } from '../../lib/rewards.js';
+import { assertAuthUuid, authIdentity } from '../../lib/ids.js';
+import { contentRoute } from '../../lib/content.js';
 
 export const meta: RouteMeta = {
   GET: {
@@ -10,12 +11,13 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('user', 'admin')];
+export const middlewares = [requireAuth('user', 'admin'), assertAuthUuid];
 
-export const GET = async (req: Request, res: Response) => {
-  const { id: userId } = (req as any).user;
-  const ledger = await getOrCreateLedger(userId);
-  // Newest first for display.
-  const entries = [...ledger.entries].sort((a, b) => b.earned_at.localeCompare(a.earned_at));
-  res.json({ total: ledger.total, entries, rewards: REWARDS });
-};
+export const GET = contentRoute(async (req, res) => {
+  const { id: userId, role } = authIdentity(req);
+  if (role === 'admin') {
+    return res.json({ total: 0, entries: [], rewards: REWARDS });
+  }
+  const data = await getWalletWithHistory(userId);
+  res.json(data);
+});
