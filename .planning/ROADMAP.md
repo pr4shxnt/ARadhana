@@ -111,10 +111,10 @@ Plans:
 2. Filtering and frame scheduling demonstrate a measured jitter/response tradeoff without sensor-frequency React rerenders.
 3. Repeated waypoint/media transitions release previous resources and avoid accumulating frame loops.
 4. A representative visual-tracking prototype has documented stability/capability results and a working unsupported-device fallback.
-**Plans:** 0/4 plans ready (planned in 4 sequential waves; executes after Phase 4).
+**Plans:** 1/4 complete; tilt-compensated source-arbitrated time-aware compass verified, ref-driven HUD and A-Frame components next.
 
 Plans:
-- [ ] 05-01-PLAN.md — Tilt/rotation-compensated compass math, source arbitration and time-aware smoothing traces
+- [x] 05-01-PLAN.md — Tilt/rotation-compensated compass math, source arbitration and time-aware smoothing traces
 - [ ] 05-02-PLAN.md — Ref-driven HUD, A-Frame camera/video components and zero-rerender Playwright proof
 - [ ] 05-03-PLAN.md — Waypoint media preparation, Three.js/video GPU disposal and unoccluded exit controls
 - [ ] 05-04-PLAN.md — Vendored bundle audit, representative visual-anchor prototype and fallback verification
