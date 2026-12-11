@@ -71,11 +71,11 @@ Plans:
 2. Concurrent visit/quiz requests create one eligible award and a consistent corresponding event/attempt.
 3. Concurrent redemptions cannot overspend; retrying a request returns its existing result without a second deduction.
 4. Balances reconcile to event history and injected failures roll back related writes; reports use bounded relational queries.
-**Plans:** 1/6 complete; PostgreSQL identity/auth/user flows verified, content and reward plans execute next in sequence.
+**Plans:** 2/6 complete; PostgreSQL identity/auth/user and content/progress/WS flows verified, transactional reward plans execute next in sequence.
 
 Plans:
 - [x] 03-01-PLAN.md — PostgreSQL runtime cutover, defineTable models, opaque IDs and auth/user flows
-- [ ] 03-02-PLAN.md — Places, waypoints, progress and WebSocket migration with DTO adapters
+- [x] 03-02-PLAN.md — Places, waypoints, progress and WebSocket migration with DTO adapters
 - [ ] 03-03-PLAN.md — Atomic checkpoint visits, permanent visits and once-ever awards across resets
 - [ ] 03-04-PLAN.md — Atomic quiz submissions, conditional idempotent redemptions and rollback proof
 - [ ] 03-05-PLAN.md — Bounded relational reporting, leaderboard, analytics and query-count evidence
@@ -146,7 +146,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Verified baseline | 4/4 | Complete    | 2026-12-10 |
 | 2. PostgreSQL relational foundation | 6/6 | Complete    | 2026-12-11 |
-| 3. Application migration and consistent rewards | 1/6 | In Progress | — |
+| 3. Application migration and consistent rewards | 2/6 | In Progress | — |
 | 4. Shared GPS pipeline and stable arrival | 0/4 | Planned | — |
 | 5. Compass and AR stability | 0/4 | Planned | — |
 | 6. Integrated tour and device validation | 0/3 | Planned | — |
