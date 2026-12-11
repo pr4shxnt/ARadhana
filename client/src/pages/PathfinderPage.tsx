@@ -20,6 +20,11 @@ import {
   registerAradhanaSceneComponents,
   type VideoAnchorHandle,
 } from '../lib/ar/arSceneComponents.ts';
+import {
+  WaypointMediaPreloader,
+  disposeObject3D,
+  releaseVideoElement,
+} from '../lib/ar/mediaManager.ts';
 
 const WS_URL = import.meta.env.VITE_WS_URL ?? 'ws://localhost:3000';
 const nowEpochMs = () => Date.now();
@@ -172,6 +177,7 @@ const PathfinderPage = () => {
   const gpsSessionRef = useRef<GpsSession | null>(null);
   const compassRef = useRef<CompassProcessor>(new CompassProcessor());
   const smoothCameraRef = useRef<SmoothCameraBridge>(new SmoothCameraBridge());
+  const mediaPreloaderRef = useRef<WaypointMediaPreloader>(new WaypointMediaPreloader(2));
   const compassSourceRef = useRef<CompassSource>('unavailable');
   const smoothedHeadingRef = useRef<number | null>(null);
   const headingTextRef = useRef<HTMLDivElement | null>(null);
@@ -249,6 +255,19 @@ const PathfinderPage = () => {
     updateArrow();
   }, [progressMsg]);
 
+  // Prepare active waypoint media once without redundant reloads across repeated arrival updates.
+  useEffect(() => {
+    const wp = progressMsg?.nextWaypoint;
+    if (!wp) return;
+    mediaPreloaderRef.current.prepare(wp);
+    mediaPreloaderRef.current.evictExcept([wp.id]);
+    if (activeContainerRef.current) {
+      activeContainerRef.current.dataset.mediaPreparations = String(
+        mediaPreloaderRef.current.totalPreparations,
+      );
+    }
+  }, [progressMsg]);
+
   // Milestones and side quests carry a video: it starts playing on arrival, and
   // the confirm actions only appear once the video has finished.
   useEffect(() => {
@@ -271,7 +290,10 @@ const PathfinderPage = () => {
     v.play()
       .then(() => { if (!disposed) setVideoNeedsTap(false); })
       .catch(() => { if (!disposed) setVideoNeedsTap(true); });
-    return () => { disposed = true; v.pause(); };
+    return () => {
+      disposed = true;
+      releaseVideoElement(v);
+    };
   }, [mediaOverlay]);
 
   // Anchor the video in AR space, immune to GPS: its ROTATION is fixed in world
@@ -364,6 +386,7 @@ const PathfinderPage = () => {
       ownedEntity?.removeEventListener('loaded', orientEntity);
       anchorHandle?.dispose();
       anchorHandle = null;
+      disposeObject3D(ownedEntity?.object3D);
       ownedEntity?.remove();
       if (arVideoEntityRef.current === ownedEntity) arVideoEntityRef.current = null;
     };
@@ -539,8 +562,10 @@ const PathfinderPage = () => {
       hitTarget.removeEventListener('wheel', onWheel);
       hitTarget.removeEventListener('touchmove', onTouchMove);
       hitTarget.removeEventListener('touchend', onTouchEnd);
+      disposeObject3D((arModelEntityRef.current as AREntity | null)?.object3D);
       arModelEntityRef.current?.remove();
       arModelEntityRef.current = null;
+      disposeObject3D((arModelGroundRef.current as AREntity | null)?.object3D);
       arModelGroundRef.current?.remove();
       arModelGroundRef.current = null;
     };
@@ -732,6 +757,7 @@ const PathfinderPage = () => {
     sessionGenerationRef.current += 1;
     gpsSessionRef.current?.dispose();
     gpsSessionRef.current = null;
+    mediaPreloaderRef.current.clear();
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     if (sideQuestIntervalRef.current) {
       clearInterval(sideQuestIntervalRef.current);
@@ -1173,12 +1199,12 @@ const PathfinderPage = () => {
         background. HUD elements below carry z-20 to stay above the canvas.
       */}
 
-      <div className="absolute top-0 left-0 right-0 z-20 flex items-center gap-2 p-3 bg-gradient-to-b from-black/65 to-transparent">
+      <div className="absolute top-0 left-0 right-0 z-50 flex items-center gap-2 p-3 bg-gradient-to-b from-black/65 to-transparent pointer-events-none">
         <button
           type="button"
           onClick={exitNavigation}
           aria-label="End navigation"
-          className="shrink-0 w-10 h-10 rounded-full bg-black/70 border border-white/15 text-white flex items-center justify-center active:scale-95 transition-transform"
+          className="shrink-0 w-10 h-10 rounded-full bg-black/70 border border-white/15 text-white flex items-center justify-center active:scale-95 transition-transform pointer-events-auto"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />

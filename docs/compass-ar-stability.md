@@ -40,3 +40,13 @@ Implemented in `client/src/lib/ar/arSceneComponents.ts` and `client/src/pages/Pa
 - **Smooth ENU camera interpolation (`aradhana-smooth-camera`):** Exponential interpolation (`tauMs = 220`, snap threshold `40m`) prevents single-frame GPS camera teleports. Verified monotonically in Playwright (`Math.abs(smoothZ) < targetEnuNorth`).
 - **Unified A-Frame video anchor (`aradhana-video-anchor`):** Runs video camera-offset tracking inside A-Frame's `tick()` loop with clean `remove()` teardown (falling back to a single managed RAF only when A-Frame's render loop is stubbed). Playwright verifies `<= 1` active RAF handle across **5 consecutive video waypoint transitions** and `0` on exit, with synchronous unmount cleanup via `useLayoutEffect`.
 - **Vendored `arjs-device-orientation-controls` `smoothingFactor` evaluation:** Inspected `_getSmoothedAngle(newAngle, oldAngle, g)` in `client/public/vendor/aframe-ar.js` — `g` weights `newAngle` per frame (`1.0` = raw). Baseline `0.8` applied 80% raw orientation every frame (~1 frame lag, minimal tremor filtering); tuned `0.35` (`~45ms` time constant @ 60Hz) reduces rotational tremor by >2× while remaining visually locked to the webcam feed (subject to physical-device confirmation in Phase 6 `VAL-02`).
+
+---
+
+## 4. Waypoint Media Preparation, GPU Disposal & Unoccluded Controls (`AR-04`)
+
+Implemented in `client/src/lib/ar/mediaManager.ts` and `client/src/pages/PathfinderPage.tsx`, verified in `client/tests/sensors.spec.ts` (`31/31 PASS`):
+
+- **Bounded deduplicated preloading (`WaypointMediaPreloader`):** Retains at most `maxEntries = 2` (active + next waypoint). Repeated arrival updates for the same waypoint trigger **0 redundant reloads** (`data-media-preparations === 1` across 3 consecutive progress updates).
+- **Deterministic Three.js & `<video>` GPU disposal (`disposeObject3D`, `releaseVideoElement`):** Traverses removed A-Frame video and glTF/ground-plane `object3D` hierarchies, disposing unique geometries, materials (single & array), and texture maps (`map`, `normalMap`, `roughnessMap`, `metalnessMap`, `emissiveMap`, `aoMap`, `alphaMap`, `bumpMap`, `envMap`), and pauses/clears `<video>` `src` + `load()`. Playwright 6-transition test (`image -> video -> model3d -> video -> model3d -> exit`) verified `>= 6` geometries, `>= 6` materials, and `>= 6` textures disposed with `emptyResources` at exit.
+- **Unoccluded exit control:** Elevated the top navigation bar containing `End navigation` from `z-20` to `z-50` (`pointer-events-none` container with `pointer-events-auto` button). Playwright verifies an **unforced** `.click()` on `End navigation` succeeds while the fullscreen `z-40` `model3d` gesture layer is active (resolving the Phase 1 documented baseline occlusion).

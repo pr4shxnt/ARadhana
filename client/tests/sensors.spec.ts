@@ -486,3 +486,64 @@ test('AR-03: smooth ENU camera interpolation prevents teleports and 5 video tran
   await page.getByRole('button', { name: 'End navigation' }).click({ force: true });
   await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
 });
+
+test('AR-04: 6 mixed media transitions dispose Three.js GPU resources, avoid redundant preloads, and keep End navigation unoccluded', async ({ page }) => {
+  await page.context().route('**/synthetic.png', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'image/png',
+      body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+    }),
+  );
+  const api = await installSensors(page);
+  await start(page);
+
+  // 1. Image waypoint prepared once — sending 3 duplicate progress updates MUST NOT reload it
+  const baseImg = progress(20, false);
+  const imgMsg = { ...baseImg, nextWaypoint: { ...baseImg.nextWaypoint, id: 'wp-img-1', media: '/synthetic.png' } };
+  api.send({ ...imgMsg, seq: 1 });
+  api.send({ ...imgMsg, seq: 2 });
+  api.send({ ...imgMsg, seq: 3 });
+  await expect.poll(async () => Number(await page.getByTestId('pathfinder-active').getAttribute('data-media-preparations'))).toBe(1);
+
+  // 2. Video waypoint 1 mounts a-video
+  const vid1 = progress(5, true, true);
+  vid1.nextWaypoint.id = 'wp-vid-1';
+  api.send({ ...vid1, seq: 4 });
+  await expect(page.locator('a-video[src="#ar-video-src-wp-vid-1"]')).toHaveCount(1);
+
+  // 3. Model3d waypoint 1 transitions -> disposes previous a-video GPU resources!
+  const mod1 = progress(5, true, false, true);
+  mod1.nextWaypoint.id = 'wp-mod-1';
+  api.send({ ...mod1, seq: 5 });
+  await expect(page.locator('a-entity[gltf-model]')).toHaveCount(1);
+  const afterVid1 = await page.evaluate(() => ({ ...window.sensorProbe.disposed }));
+  expect(afterVid1.geometries).toBeGreaterThanOrEqual(1);
+  expect(afterVid1.materials).toBeGreaterThanOrEqual(1);
+  expect(afterVid1.textures).toBeGreaterThanOrEqual(1);
+
+  // 4. Video waypoint 2 transitions -> disposes previous model3d + ground plane GPU resources!
+  const vid2 = progress(5, true, true);
+  vid2.nextWaypoint.id = 'wp-vid-2';
+  api.send({ ...vid2, seq: 6 });
+  await expect(page.locator('a-video[src="#ar-video-src-wp-vid-2"]')).toHaveCount(1);
+  const afterMod1 = await page.evaluate(() => ({ ...window.sensorProbe.disposed }));
+  expect(afterMod1.geometries).toBeGreaterThanOrEqual(afterVid1.geometries + 2); // model + ground plane
+
+  // 5. Model3d waypoint 2 transitions -> active fullscreen model3d gesture layer
+  const mod2 = progress(5, true, false, true);
+  mod2.nextWaypoint.id = 'wp-mod-2';
+  api.send({ ...mod2, seq: 7 });
+  await expect(page.locator('.touch-none')).toHaveCount(1);
+
+  // 6. Unforced click on End navigation (NO { force: true }!) succeeds even during active model3d overlay!
+  await page.getByRole('button', { name: 'End navigation' }).click();
+  await expect(page.getByRole('heading', { name: 'Explore', exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.sensorProbe.snapshot())).toEqual(emptyResources);
+
+  const finalDisposed = await page.evaluate(() => ({ ...window.sensorProbe.disposed }));
+  expect(finalDisposed.geometries).toBeGreaterThanOrEqual(6);
+  expect(finalDisposed.materials).toBeGreaterThanOrEqual(6);
+  expect(finalDisposed.textures).toBeGreaterThanOrEqual(6);
+  expect(api.unexpected).toEqual([]);
+});

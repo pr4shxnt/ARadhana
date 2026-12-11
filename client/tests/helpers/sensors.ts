@@ -46,6 +46,7 @@ interface SensorProbe {
   loadScenes(): void;
   followCalls: number;
   gpsErrors: number[];
+  disposed: { geometries: number; materials: number; textures: number };
   liveEntities(): number;
   listenerLabels(): string[];
 }
@@ -184,6 +185,7 @@ function installDriver(options: SensorOptions) {
   // Minimal vendor surface; app's actual spawn/position/follow/cleanup code executes.
   let followCalls = 0;
   let tracks = 0;
+  const disposed = { geometries: 0, materials: 0, textures: 0 };
   class Vector3 {
     x: number; y: number; z: number;
     constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
@@ -201,6 +203,12 @@ function installDriver(options: SensorOptions) {
   class Entity extends HTMLElement {
     object3D = {
       position: new Vector3(), scale: new Vector3(1, 1, 1),
+      geometry: { dispose() { disposed.geometries += 1; } },
+      material: {
+        map: { dispose() { disposed.textures += 1; } },
+        dispose() { disposed.materials += 1; },
+      },
+      traverse(cb: (node: unknown) => void) { cb(this); },
       getWorldPosition(v: Vector3) { v.x = 0; v.y = 1.6; v.z = 0; return v; },
       getWorldQuaternion(q: Quaternion) { return q; }, lookAt() {}, rotateY() {},
     };
@@ -256,7 +264,7 @@ function installDriver(options: SensorOptions) {
     },
     open: () => { const r = sockets.at(-1); if (r) runOwned(() => r.open?.(new Event('open'))); },
     loadScenes() { scenes.forEach((scene) => scene.dispatchEvent(new Event('loaded'))); },
-    get followCalls() { return followCalls; }, gpsErrors,
+    get followCalls() { return followCalls; }, gpsErrors, disposed,
     liveEntities: () => document.querySelectorAll('a-video,a-entity,a-circle').length,
     listenerLabels: () => listeners.filter((r) => r.active).map((r) => `${r.type}:${r.target instanceof HTMLElement ? r.target.tagName : 'window'}`),
   };
