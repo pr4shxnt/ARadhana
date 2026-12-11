@@ -191,7 +191,12 @@ describe('pg google oauth', () => {
       email: 'sita.devi@example.com',
       avatar: 'https://lh3.googleusercontent.com/sita.png',
       isVerified: true,
+      username: null, phone: null, onboardingCompletedAt: null,
     });
+
+    const completed = await appHttp.request('/user/onboarding', { method: 'POST', jar, body: { name: 'Sita Explorer', username: 'Sita_Explorer', phone: '+977 9812345678' } });
+    expect(completed.status).toBe(200);
+    expect(completed.body.user.onboardingCompletedAt).toBeTruthy();
 
     // Returning Google sign-in reuses the exact same User and OAuthAccount rows.
     const second = await startGoogleFlow('login');
@@ -214,6 +219,7 @@ describe('pg google oauth', () => {
 
     const secondMe = await appHttp.request('/auth/me', { jar: second.jar });
     expect(secondMe.body.user.id).toBe(me.body.user.id);
+    expect(secondMe.body.user).toMatchObject({ name: 'Sita Explorer', username: 'sita_explorer', phone: '+9779812345678', onboardingCompletedAt: completed.body.user.onboardingCompletedAt });
 
     const oauthRows = await fixture.db.query(
       'SELECT * FROM "oauthaccounts" WHERE "key" = $1',

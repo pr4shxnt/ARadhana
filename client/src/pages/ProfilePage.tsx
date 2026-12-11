@@ -28,6 +28,8 @@ const ProfilePage = () => {
   const [logout, { isLoading: isSigningOut }] = useLogoutMutation();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  const [phone, setPhone] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(null);
@@ -58,6 +60,8 @@ const ProfilePage = () => {
     // Discard any half-typed edits and stale errors from a previous open.
     setName(data?.user.name ?? '');
     setEmail(data?.user.email ?? '');
+    setUsername(data?.user.username ?? '');
+    setPhone(data?.user.phone ?? '');
     setAvatar(data?.user.avatar || null);
     setShowAvatarPicker(false);
     reset();
@@ -67,7 +71,7 @@ const ProfilePage = () => {
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     try {
-      await updateProfile({ name, email, avatar }).unwrap();
+      await updateProfile({ name, email, avatar, username, phone }).unwrap();
       setShowEditModal(false);
     } catch {
       // error surfaces inside the modal via errorMessage
@@ -173,6 +177,14 @@ const ProfilePage = () => {
           <div className="flex items-center justify-between px-5 py-4">
             <p className="text-sm font-medium text-stone-900 dark:text-white">Email</p>
             <p className="text-sm text-stone-500 dark:text-stone-400 truncate max-w-[60%]">{data?.user.email}</p>
+          </div>
+          <div className="flex items-center justify-between px-5 py-4">
+            <p className="text-sm font-medium text-stone-900 dark:text-white">Username</p>
+            <p className="text-sm text-stone-600 dark:text-stone-300 truncate max-w-[60%]">{data?.user.username}</p>
+          </div>
+          <div className="flex items-center justify-between px-5 py-4">
+            <p className="text-sm font-medium text-stone-900 dark:text-white">Phone number</p>
+            <p className="text-sm text-stone-600 dark:text-stone-300 truncate max-w-[60%]">{data?.user.phone}</p>
           </div>
         </div>
       )}
@@ -364,6 +376,16 @@ const ProfilePage = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-white/50 dark:bg-white/5 border border-stone-200 dark:border-white/10 text-stone-900 dark:text-white rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-crimson-500 focus:ring-2 focus:ring-crimson-500/40 transition-all shadow-sm"
                 />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-sm font-semibold text-stone-700 dark:text-stone-300" htmlFor="profile-username">Username</label>
+                <input id="profile-username" autoComplete="username" autoCapitalize="none" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]{3,30}" value={username} onChange={e => setUsername(e.target.value)} className="min-h-12 w-full rounded-xl border border-stone-300 bg-white/50 px-3 py-2.5 text-sm text-stone-900 focus:outline-2 focus:outline-crimson-500 dark:border-white/20 dark:bg-white/5 dark:text-white" />
+                <p className="text-xs text-stone-600 dark:text-stone-300">3–30 letters, numbers or underscores.</p>
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-sm font-semibold text-stone-700 dark:text-stone-300" htmlFor="profile-phone">Phone number</label>
+                <input id="profile-phone" type="tel" autoComplete="tel" required maxLength={30} value={phone} onChange={e => setPhone(e.target.value)} className="min-h-12 w-full rounded-xl border border-stone-300 bg-white/50 px-3 py-2.5 text-sm text-stone-900 focus:outline-2 focus:outline-crimson-500 dark:border-white/20 dark:bg-white/5 dark:text-white" />
+                <p className="text-xs text-stone-600 dark:text-stone-300">Private. Include your country code, such as +977.</p>
               </div>
               <div className="flex gap-3 pt-1">
                 <button

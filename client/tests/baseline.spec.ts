@@ -121,8 +121,8 @@ test('profile preserves draft through failed save refetch, cancel/reopen resets,
   await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Saved Visitor', exact: true })).toBeVisible();
   expect(api.state.saves).toEqual([
-    { name: 'My Unsaved Draft', email: 'draft@example.test', avatar: null },
-    { name: 'Saved Visitor', email: 'latest@example.test', avatar: null },
+    { name: 'My Unsaved Draft', email: 'draft@example.test', avatar: null, username: user.username, phone: user.phone },
+    { name: 'Saved Visitor', email: 'latest@example.test', avatar: null, username: user.username, phone: user.phone },
   ]);
   await page.getByRole('button', { name: /Sign out.*Log in again/ }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();

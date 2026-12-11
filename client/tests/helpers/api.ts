@@ -2,7 +2,7 @@ import type { BrowserContext, Route, WebSocketRoute } from '@playwright/test';
 
 export const APP_ORIGIN = 'http://127.0.0.1:4179';
 export const API_PATH = '/v1/api';
-export const user = { id: 'baseline-user', role: 'user', email: 'visitor@example.test' };
+export const user = { id: 'baseline-user', role: 'user', email: 'visitor@example.test', username: 'baseline_visitor', phone: '+9779801234567', onboardingCompletedAt: '2026-12-11T00:00:00Z' };
 
 export interface ApiCall {
   method: string;
@@ -63,7 +63,7 @@ export async function installSession(context: BrowserContext, role: 'user' | 'ad
     rejectLogin: false,
     rejectSave: false,
     profile: { ...user, role, name: 'Baseline Visitor', avatar: null as string | null },
-    saves: [] as { name: string; email: string; avatar: string | null }[],
+    saves: [] as { name: string; email: string; avatar: string | null; username: string; phone: string }[],
   };
   const api = await installApi(context, async (route, call) => {
     if (call.path === '/auth/login' && call.method === 'POST') {
@@ -77,7 +77,7 @@ export async function installSession(context: BrowserContext, role: 'user' | 'ad
       await json(route, 200, { message: 'Logged out successfully' });
     } else if (call.path === '/auth/me') {
       await json(route, state.authenticated ? 200 : 401,
-        state.authenticated ? { user: { ...user, role } } : { error: 'Unauthorized' });
+        state.authenticated ? { user: state.profile } : { error: 'Unauthorized' });
     } else if (call.path === '/user/profile' && call.method === 'PUT') {
       const body = route.request().postDataJSON() as typeof state.saves[number];
       state.saves.push(body);

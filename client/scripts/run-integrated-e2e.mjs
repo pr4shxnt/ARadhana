@@ -57,8 +57,8 @@ try {
     const passHash = await bcrypt.hash('IntegratedPass123!', 4);
     userRow = (
       await seedClient.query(
-        `INSERT INTO users (name, email, password, role, "isActive", "isVerified", "createdAt", "updatedAt")
-         VALUES ('Integrated Pilgrim', 'integrated@aradhana.test', $1, 'user', true, true, now(), now())
+        `INSERT INTO users (name, email, password, role, "isActive", "isVerified", "createdAt", "updatedAt", username, phone, "onboardingCompletedAt")
+         VALUES ('Integrated Pilgrim', 'integrated@aradhana.test', $1, 'user', true, true, now(), now(), 'integrated_pilgrim', '+9779801234567', now())
          RETURNING id`,
         [passHash],
       )
