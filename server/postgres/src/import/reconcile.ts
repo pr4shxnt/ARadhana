@@ -98,7 +98,7 @@ export async function reconcileTarget(
     // 2. Load all LegacyMap entries for this source and verify complete coverage & target existence.
     const mapRows = (
       await client.query(
-        `SELECT entity, legacy_id, "user", admin, session, role, place, waypoint, quiz, progress, attempt, wallet, provenance
+        `SELECT manifest, entity, legacy_id, "user", admin, session, role, place, waypoint, quiz, progress, attempt, wallet, provenance
          FROM legacymaps WHERE source = $1`,
         [plan.sourceId],
       )
@@ -139,7 +139,7 @@ export async function reconcileTarget(
       reverseByEntity.set(entity, rev);
     }
 
-    const expectedByEntity: Record<LegacyEntityName, { legacyId: string }[]> = {
+    const expectedByEntity: Record<LegacyEntityName, { legacyId: string; sourceHash: string }[]> = {
       User: plan.users,
       Admin: plan.admins,
       Session: plan.sessions,
@@ -163,6 +163,11 @@ export async function reconcileTarget(
         });
       }
       for (const item of expected) {
+        const mapping = mapRows.find((r) => r.entity === entity && r.legacy_id === item.legacyId);
+        const provenance = mapping?.provenance as Record<string, unknown> | undefined;
+        if (!mapping || String(mapping.manifest) !== manifestId || provenance?.recordHash !== item.sourceHash || provenance?.snapshotDigest !== plan.snapshotDigest || provenance?.entity !== entity || provenance?.legacyId !== item.legacyId) {
+          discrepancies.push({ check: 'map_provenance', message: `${entity} map provenance mismatch` });
+        }
         if (!mapByKey.has(`${entity}:${item.legacyId}`)) {
           discrepancies.push({
             check: `map_missing_${entity}`,
@@ -184,6 +189,68 @@ export async function reconcileTarget(
         }
       }
     }
+
+    // Compare every source-derived field, not only counts and financial sums.
+    // Discrepancies intentionally omit row values: credentials/private archives
+    // must never escape through the public reconciliation report.
+    const mapped = (entity: LegacyEntityName, id: string) => mapByKey.get(`${entity}:${id}`) ?? null;
+    const compare = (check: string, actual: Record<string, unknown>[], expected: Record<string, unknown>[]) => {
+      const project = (row: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.map(k => [k, row[k] ?? null]));
+      const keys = [...new Set(expected.flatMap(row => Object.keys(row)))].sort();
+      const normalize = (rows: Record<string, unknown>[]) => rows.map(row => canonicalJson(project(row, keys))).sort();
+      if (canonicalJson(normalize(actual)) !== canonicalJson(normalize(expected))) {
+        discrepancies.push({ check, message: `${check}: persisted source-derived projection differs` });
+      }
+    };
+    const checkMapped = async (entity: LegacyEntityName, id: string, expected: Record<string, unknown>) => {
+      const table = ENTITY_MAP_COLUMN[entity].table;
+      compare(`projection_${entity}`, (await client.query(`SELECT * FROM ${table} WHERE id=$1`, [mapped(entity,id)])).rows, [expected]);
+    };
+    const credentials = (a: (typeof plan.users)[number] | (typeof plan.admins)[number]) => ({
+      name:a.name,email:a.email,password:a.password,role:a.role,isActive:a.isActive,
+      resetToken:a.resetToken,resetTokenExpiry:a.resetTokenExpiry,refreshToken:a.refreshToken,refreshTokenExpiry:a.refreshTokenExpiry,
+      ...(a.createdAt ? {createdAt:a.createdAt}:{}),...(a.updatedAt ? {updatedAt:a.updatedAt}:{}),
+    });
+    for (const a of plan.users) await checkMapped('User',a.legacyId,{...credentials(a),avatar:a.avatar,isVerified:a.isVerified,verifyToken:a.verifyToken});
+    for (const a of plan.admins) await checkMapped('Admin',a.legacyId,{...credentials(a),permissions:a.permissions});
+    for (const r of plan.roles) await checkMapped('Role',r.legacyId,{name:r.name,description:r.description,permissions:r.permissions});
+    for (const s of plan.sessions) await checkMapped('Session',s.legacyId,{
+      user:s.ownerKind==='user'?mapped('User',s.ownerLegacyId):null,admin:s.ownerKind==='admin'?mapped('Admin',s.ownerLegacyId):null,
+      token:s.token,ip:s.ip,userAgent:s.userAgent,expiresAt:s.expiresAt,isActive:s.isActive,
+    });
+    for (const p of plan.places) await checkMapped('VisitingPlace',p.legacyId,{name:p.name,description:p.description,lat:p.lat,long:p.long,badge:p.badge,visit_threshold_meters:p.visit_threshold_meters,visitor_count:p.visitor_count,seed_key:null});
+    for (const w of plan.waypoints) await checkMapped('VisitingRoutes',w.legacyId,{place:mapped('VisitingPlace',w.placeLegacyId),name:w.name,description:w.description,type:w.type,lat:w.lat,long:w.long,index:w.index,media:w.media,video:w.video,model3d:w.model3d,seed_key:null});
+    for (const q of plan.quizzes) {
+      await checkMapped('Quiz',q.legacyId,{place:mapped('VisitingPlace',q.placeLegacyId),seed_key:null});
+      const questions = (await client.query('SELECT * FROM questions WHERE quiz=$1',[mapped('Quiz',q.legacyId)])).rows;
+      compare('projection_questions',questions,q.questions.map(x=>({index:x.index,question:x.question,correct_index:x.correct_index})));
+      for (const question of questions) {
+        const expected = q.questions.find(x=>x.index===Number(question.index));
+        compare('projection_options',(await client.query('SELECT * FROM options WHERE question=$1',[question.id])).rows,expected?expected.options.map((label,index)=>({index,label})):[]);
+      }
+    }
+    for (const p of plan.progresses) {
+      await checkMapped('UserProgress',p.legacyId,{user:mapped('User',p.userLegacyId),place:mapped('VisitingPlace',p.placeLegacyId)});
+      compare('projection_progresssteps',(await client.query('SELECT * FROM progresssteps WHERE progress=$1',[mapped('UserProgress',p.legacyId)])).rows,
+        p.steps.map(s=>({place:mapped('VisitingPlace',p.placeLegacyId),waypoint:mapped('VisitingRoutes',s.waypointLegacyId),index:s.index,visited:s.visited})));
+    }
+    for (const a of plan.quizAttempts) await checkMapped('QuizAttempt',a.legacyId,{user:mapped('User',a.userLegacyId),quiz:mapped('Quiz',a.quizLegacyId),answers:a.answers,snapshot:a.snapshot,correct_count:a.correct_count,points:a.points});
+    for (const w of plan.wallets) await checkMapped('ArPoints',w.legacyId,{user:mapped('User',w.userLegacyId),total:w.total});
+    const userIds = plan.users.map(u=>mapped('User',u.legacyId)).filter(Boolean);
+    const visits = (await client.query('SELECT * FROM visits WHERE "user"=ANY($1::uuid[])',[userIds])).rows;
+    compare('projection_visits',visits,plan.visits.map(v=>({user:mapped('User',v.userLegacyId),waypoint:mapped('VisitingRoutes',v.waypointLegacyId),waypoint_type:v.waypoint_type,visited_at:v.visited_at})));
+    const redemptions = (await client.query('SELECT * FROM redemptions WHERE "user"=ANY($1::uuid[])',[userIds])).rows;
+    compare('projection_redemptions',redemptions,plan.redemptions.map(r=>({user:mapped('User',r.userLegacyId),request_key:r.request_key,catalog_id:r.catalog_id,label:r.label,cost:r.cost,redeemed_at:r.redeemed_at})));
+    const events = (await client.query('SELECT * FROM rewardevents WHERE "user"=ANY($1::uuid[])',[userIds])).rows;
+    compare('projection_rewardevents',events,plan.rewardEvents.map(e=>({user:mapped('User',e.userLegacyId),event_key:e.event_key,kind:e.kind,label:e.label,points:e.points,earned_at:e.earned_at,
+      visit:['milestone','side_quest'].includes(e.kind)?visits.find(v=>v.user===mapped('User',e.userLegacyId)&&v.waypoint===mapped('VisitingRoutes',e.targetLegacyId))?.id??null:null,
+      attempt:e.kind==='quiz'?mapped('QuizAttempt',e.targetLegacyId):null,place:e.kind==='place_complete'?mapped('VisitingPlace',e.targetLegacyId):null,
+      redemption:e.kind==='redeem'?redemptions.find(r=>r.user===mapped('User',e.userLegacyId)&&r.request_key===e.targetLegacyId)?.id??null:null,
+    })));
+    compare('projection_archives',(await client.query('SELECT * FROM sourcearchives WHERE manifest=$1',[manifestId])).rows,
+      plan.archives.map(a=>({source:plan.sourceId,entity:a.entity,source_record:a.source_record,section:a.section,ordinal:a.ordinal,payload:a.payload,provenance:a.provenance})));
+    compare('projection_observations',(await client.query('SELECT * FROM milestoneobservations WHERE manifest=$1',[manifestId])).rows,
+      plan.milestoneObservations.map(o=>({source:plan.sourceId,source_record:o.source_record,ordinal:o.ordinal,user:mapped('User',o.userLegacyId),name:o.name,earned_at:o.earned_at,provenance:o.provenance})));
 
     // 3. Verify mapped places, waypoints, quizzes + ordered questions/options.
     const placeIds = plan.places.map((p) => mapByKey.get(`VisitingPlace:${p.legacyId}`)).filter(Boolean) as string[];
