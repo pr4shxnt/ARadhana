@@ -31,7 +31,7 @@ Phase: 06 (Integrated tour and device validation) — PAUSED AT HUMAN CHECKPOINT
 Plan: 26 of 27 plans complete (`06-01` & `06-03` done; `06-02` waiting on `06-02-02` physical Android & iPhone HTTPS sessions)
 Requirements: 30 of 31 v1 requirements VERIFIED (`VAL-02` explicitly PENDING physical devices)
 Status: Paused at `checkpoint:human-verify` (`06-02-02`)
-Last activity: 2026-12-11 — Completed `06-01` (VAL-01), `06-02-01` (device matrix/budgets/protocol), and `06-03` (VAL-03)
+Last activity: 2026-12-11 — Completed quick task `261211-siv`: shared email/Google onboarding with saved username and phone; physical-device checkpoint remains pending.
 
 Progress: [█████████░] 96% (26/27 plans; 30/31 requirements verified)
 
@@ -65,11 +65,12 @@ Progress: [█████████░] 96% (26/27 plans; 30/31 requirements 
 
 ## Quick Tasks Completed
 
-| Date | Slug | Description | Status |
-|------|------|-------------|--------|
-| 2026-12-11 | `20261211-google-oauth` | End-to-end "Continue with Google" & "Sign up with Google" OAuth 2.0 + PKCE + RS256 OIDC + `OAuthAccount` PostgreSQL migration | Complete |
-| 2026-12-11 | `20261211-ci-cd-deploy` | Restricted VPS `aradhana-deploy` user, local Ed25519 SSH keypair, GitHub Actions secrets, and `.github/workflows/deploy.yml` CI/CD pipeline | Complete |
-| 2026-12-11 | `20261211-seo-favicons-titles` | Full ARadhana favicon/PWA suite, 1200x630 OG image, robots/sitemap, index.html SEO, and dynamic per-route titles/meta (`RouteSeo.tsx`) | Complete |
+| # | Description | Date | Commit | Status | Directory |
+| --- | ------------- | ------ | -------- | -------- | ----------- |
+| 1 | `20261211-google-oauth` · End-to-end "Continue with Google" & "Sign up with Google" OAuth 2.0 + PKCE + RS256 OIDC + `OAuthAccount` PostgreSQL migration | 2026-12-11 | — | Complete | — |
+| 2 | `20261211-ci-cd-deploy` · Restricted VPS `aradhana-deploy` user, local Ed25519 SSH keypair, GitHub Actions secrets, and `.github/workflows/deploy.yml` CI/CD pipeline | 2026-12-11 | — | Complete | — |
+| 3 | `20261211-seo-favicons-titles` · Full ARadhana favicon/PWA suite, 1200x630 OG image, robots/sitemap, index.html SEO, and dynamic per-route titles/meta (`RouteSeo.tsx`) | 2026-12-11 | — | Complete | — |
+| 4 | Shared onboarding for email and Google signup with persisted username and phone | 2026-12-11 | 792cafb | Complete | [261211-siv-shared-onboarding-for-email-and-google-s](./quick/261211-siv-shared-onboarding-for-email-and-google-s/) |
 
 ## Session Continuity
 
