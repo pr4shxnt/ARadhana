@@ -2,9 +2,9 @@
 
 **Date:** 2026-12-11
 **Phase:** `02-postgresql-relational-foundation` (Plan `02-06`)
-**Actual-Source Rehearsal (`DB-07`):** **PENDING HUMAN CHECKPOINT (`02-06-02`)**
+**Actual-Source Rehearsal (`DB-07`):** **NOT APPLICABLE — operator authorized fresh PostgreSQL start (`02-06-02` resolved)**
 
-> **Truthfulness & Safety Notice:** This report records verified **synthetic** foundation acceptance and the complete 10-step composite regression gate. Local MongoDB port `127.0.0.1:27017` was unreachable (`ECONNREFUSED`), and no retained source dataset or read-only principal has been authorized by a human operator yet. Synthetic test results **never** substitute for actual-source acceptance (`DB-07`), and no application cutover, source mutation, or deployment has been performed.
+> **Scope decision:** On 2026-12-11 the user explicitly answered **"No data to migrate; authorize fresh PostgreSQL start"**. No retained-source records, credentials or snapshots were read. DB-07's retained-data rehearsal is not applicable to this authorized fresh start; synthetic tests remain evidence of import tooling only and never become actual-source acceptance. No application cutover, source mutation or deployment occurred in Phase 2.
 
 ## 1. Automated Composite Regression Gate (10/10 Passed)
 
@@ -38,9 +38,9 @@ Proved end-to-end on a fresh owned PostgreSQL schema (`aradhana_pg_test_<32hex>`
 - **Source Preservation:** Independent post-import MongoDB SHA-256 digest matched pre-import digest identically.
 - **Recovery & Failure Proof (`tests/import-recovery.test.ts`):** Verified competing-run lock/lease rejection, expired-lease killed-worker resume, injected mid-transaction rollback (`roles:mid`, `places:after`, `ledger:mid`) with deterministic resume, changed-snapshot refusal, and owned-only cleanup preserving seeded content.
 
-## 3. Pending Human Checkpoint (`02-06-02` / `DB-07`)
+## 3. Resolved Data Decision (`02-06-02` / `DB-07`)
 
-To complete `DB-07` and close Phase 2, choose one of the two retained-source options (or explicitly record that no retained MongoDB dataset exists to preserve):
+The operator confirmed there is no data to migrate and authorized a fresh PostgreSQL start. The following retained-source procedures remain reference instructions for a future retained-data selection; neither was executed against an actual source. Such a selection requires renewed source/target authorization and reconciliation before promotion.
 
 ### Option A (Recommended): Immutable Complete Export Snapshot
 

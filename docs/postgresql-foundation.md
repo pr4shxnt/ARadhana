@@ -14,6 +14,8 @@ framework authority; `server/docs/` is historical.
 
 ## Explicit local target
 
+On 2026-12-11 the operator authorized a fresh PostgreSQL start and confirmed there is no data to migrate. The expired `/tmp` environment was recreated with PostgreSQL 18 on `127.0.0.1:55432` and a synthetic-only MongoDB service on `127.0.0.1:55433`. The private environment file is `/tmp/aradhana-pg-phase02/test.env` (mode `0600` in a `0700` parent). These are isolated test services; application runtime migration is Phase 3 work.
+
 ## Approved identity policy (02-02-01)
 
 On 2026-12-10 the user explicitly selected **SEPARATE**: retain separate User

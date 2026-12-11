@@ -6,6 +6,8 @@ This document defines the source-preserving extraction, anomaly, privacy, and re
 
 ## Synthetic vs. Actual-Source Boundaries
 
+On 2026-12-11 the operator explicitly confirmed: **"No data to migrate; authorize fresh PostgreSQL start"**. Checkpoint `02-06-02` is therefore resolved for a fresh start. Retained-source inventory, reconciliation and recovery are not applicable to this selected launch dataset; they were not performed or inferred from synthetic tests. The import tooling and its synthetic preservation/recovery tests remain available if retained data is selected later, at which point the actual-source authorization contract below applies again.
+
 - **Synthetic tests:** Use an isolated loopback MongoDB test database selected explicitly via `ARADHANA_TEST_MONGO_URI` (matching `/^\/aradhana_baseline_test(?:_[a-z0-9]+)*$/`) and an isolated PostgreSQL schema selected via `ARADHANA_TEST_POSTGRES_URL`. Neither reads `.env`, `DATABASE_URL`, or `MONGO_URI`.
 - **Actual retained source:** Requires explicit operator selection of either:
   1. **Immutable complete JSON snapshot export (recommended):** Verified before and after parsing with SHA-256 (`readOnlyVerification: "immutable-snapshot-hash"`), guaranteeing zero write path to any live source database.
