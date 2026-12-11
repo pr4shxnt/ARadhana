@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ThemeToggle from "../components/ThemeToggle";
 import { useRegisterMutation } from "../store/api/authApi";
+import { getGoogleAuthUrl, getGoogleOAuthErrorMessage } from "../lib/googleAuth";
 
 interface ApiErrorResponse {
   data?: { error?: string };
@@ -17,14 +18,24 @@ const RegisterPage = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [googleRedirecting, setGoogleRedirecting] = useState(false);
   const [register, { isLoading, error }] = useRegisterMutation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const apiErrorMessage = error ? (error as ApiErrorResponse).data?.error ?? "Something went wrong" : null;
+  const oauthErrorMessage = getGoogleOAuthErrorMessage(searchParams.get("oauth_error"));
+  const apiErrorMessage = error
+    ? ((error as ApiErrorResponse).data?.error ?? "Something went wrong")
+    : oauthErrorMessage;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    if (searchParams.has("oauth_error")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("oauth_error");
+      setSearchParams(next, { replace: true });
+    }
     if (password !== confirmPassword) {
       setFormError("Passwords do not match");
       return;
@@ -36,6 +47,11 @@ const RegisterPage = () => {
     } catch {
       // apiErrorMessage above already reflects the failure
     }
+  };
+
+  const handleGoogleSignUp = () => {
+    setGoogleRedirecting(true);
+    window.location.assign(getGoogleAuthUrl("register"));
   };
 
   return (
@@ -284,7 +300,9 @@ const RegisterPage = () => {
 
         <button
           type="button"
-          className="relative w-full flex items-center justify-center space-x-3 bg-white dark:bg-white/5 border border-stone-200 dark:border-white/10 text-stone-700 dark:text-white py-2 text-sm rounded-md hover:bg-stone-50 dark:hover:bg-white/10 transition-all duration-300 mb-4 shadow-sm group z-10"
+          onClick={handleGoogleSignUp}
+          disabled={isLoading || googleRedirecting}
+          className="relative w-full flex items-center justify-center space-x-3 bg-white dark:bg-white/5 border border-stone-200 dark:border-white/10 text-stone-700 dark:text-white py-2 text-sm rounded-md hover:bg-stone-50 dark:hover:bg-white/10 transition-all duration-300 mb-4 shadow-sm group z-10 disabled:opacity-60 disabled:pointer-events-none"
         >
           <svg
             className="w-5 h-5 group-hover:scale-110 transition-transform duration-300"
@@ -307,7 +325,9 @@ const RegisterPage = () => {
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
             />
           </svg>
-          <span className="font-semibold">Sign up with Google</span>
+          <span className="font-semibold">
+            {googleRedirecting ? "Redirecting to Google..." : "Sign up with Google"}
+          </span>
         </button>
 
         <p className="relative text-center text-sm text-stone-600 dark:text-stone-400 font-medium z-10">

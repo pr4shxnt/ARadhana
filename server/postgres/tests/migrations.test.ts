@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 test('migrations replay into two fresh targets matches catalog, second migrate is no-op, verify and drift exit 0', async () => {
   const migrationDir = path.join(foundationRoot, 'src/migrations');
   const migrationFiles = fs.readdirSync(migrationDir).filter((f) => f.endsWith('.ts')).sort();
-  expect(migrationFiles).toHaveLength(3);
+  expect(migrationFiles).toHaveLength(4);
   for (const file of migrationFiles) {
     const src = fs.readFileSync(path.join(migrationDir, file), 'utf8');
     expect(src).not.toMatch(/\.sync\s*\(/);
@@ -28,6 +28,7 @@ test('migrations replay into two fresh targets matches catalog, second migrate i
     expect(statusBefore.stdout).toContain('20261210000100_foundation_probe');
     expect(statusBefore.stdout).toContain('20261210000200_identity_content');
     expect(statusBefore.stdout).toContain('20261210000300_journeys_rewards');
+    expect(statusBefore.stdout).toContain('20261211132653_oauth_accounts');
 
     // Second migrate must be a clean no-op keeping identical migration history.
     await efc(first.url, ['migrate']);
@@ -44,7 +45,7 @@ test('migrations replay into two fresh targets matches catalog, second migrate i
       expect(cat1).toEqual(cat2);
       const history1 = (await db1.query('SELECT name, batch FROM efc_migrations ORDER BY name')).rows;
       const history2 = (await db2.query('SELECT name, batch FROM efc_migrations ORDER BY name')).rows;
-      expect(history1).toHaveLength(3);
+      expect(history1).toHaveLength(4);
       expect(history1).toEqual(history2);
     } finally {
       await Promise.all([db1.end(), db2.end()]);
@@ -106,8 +107,8 @@ test('migrations failed migration stops unrecorded without discarding prior batc
     // Apply existing committed migrations in batch 1.
     await runIsolated(['migrate']);
 
-    // Inject a 4th migration that throws mid-run; batch 1 must remain intact and 4th must stay unrecorded.
-    const failingPath = path.join(tempRoot, 'src/migrations/20261210000400_injected_failure.ts');
+    // Inject a 5th migration that throws mid-run; batch 1 must remain intact and 5th must stay unrecorded.
+    const failingPath = path.join(tempRoot, 'src/migrations/20261212000500_injected_failure.ts');
     fs.writeFileSync(
       failingPath,
       `import type { MigrationContext } from 'express-file-cluster';\nexport async function up(_ctx: MigrationContext): Promise<void> { throw new Error('Injected migration failure'); }\nexport async function down(_ctx: MigrationContext): Promise<void> {}\n`,
@@ -117,18 +118,18 @@ test('migrations failed migration stops unrecorded without discarding prior batc
     const db = await connectTarget(fixture.url);
     try {
       const afterFail = (await db.query('SELECT name, batch FROM efc_migrations ORDER BY name')).rows;
-      expect(afterFail).toHaveLength(3);
+      expect(afterFail).toHaveLength(4);
       expect(afterFail.every((row) => Number(row.batch) === 1)).toBe(true);
 
-      // Fix the 4th migration in the isolated copy and retry: records cleanly as batch 2.
+      // Fix the 5th migration in the isolated copy and retry: records cleanly as batch 2.
       fs.writeFileSync(
         failingPath,
         `import type { MigrationContext } from 'express-file-cluster';\nexport async function up({ db }: MigrationContext): Promise<void> { await db.query('SELECT 1'); }\nexport async function down(_ctx: MigrationContext): Promise<void> {}\n`,
       );
       await runIsolated(['migrate']);
       const afterRetry = (await db.query('SELECT name, batch FROM efc_migrations ORDER BY name')).rows;
-      expect(afterRetry).toHaveLength(4);
-      expect(afterRetry.find((r) => r.name === '20261210000400_injected_failure')?.batch).toBe(2);
+      expect(afterRetry).toHaveLength(5);
+      expect(afterRetry.find((r) => r.name === '20261212000500_injected_failure')?.batch).toBe(2);
     } finally {
       await db.end();
     }

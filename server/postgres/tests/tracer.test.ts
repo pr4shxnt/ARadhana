@@ -149,12 +149,12 @@ test('tracer cli isolated migration replay, verify and drift permit normal boot 
       expect(tables).toContain('efc_migrations');
       expect(tables).toEqual([
         'admins', 'efc_migrations', 'foundationprobes', 'importmanifests', 'legacymaps',
-        'milestoneobservations', 'options', 'places', 'progresses', 'progresssteps',
+        'milestoneobservations', 'oauthaccounts', 'options', 'places', 'progresses', 'progresssteps',
         'questions', 'quizattempts', 'quizes', 'redemptions', 'rewardevents', 'roles',
         'sessions', 'sourcearchives', 'users', 'visits', 'wallets', 'waypoints',
       ]);
       const migrations = await client.query('SELECT * FROM efc_migrations');
-      expect(migrations.rows).toHaveLength(3);
+      expect(migrations.rows).toHaveLength(4);
     } finally { await client.end(); }
     const processHandle = await start(fixture.url);
     const ready = await processHandle.ready;

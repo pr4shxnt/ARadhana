@@ -349,6 +349,48 @@
       "knownLimitations": "Not covered by real HTTP baseline tests; requires Redis/BullMQ queue and SMTP delivery."
     },
     {
+      "id": "api-auth-google-get",
+      "routeOrAction": "/auth/google",
+      "method": "GET",
+      "sourcePath": "server/src/api/auth/google/index.ts",
+      "symbol": "GET",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "real-http-mongo",
+      "rationale": "Starts Google OAuth 2.0 + PKCE (S256) sign-in with an HttpOnly state/nonce cookie and redirects to Google or back to login/register with oauth_error=not_configured when credentials are absent.",
+      "tests": [
+        {
+          "file": "server/tests/pg-google-oauth.test.ts",
+          "testName": "redirects cleanly with oauth_error=not_configured when Google credentials are missing"
+        },
+        {
+          "file": "server/tests/pg-google-oauth.test.ts",
+          "testName": "completes PKCE + RS256 Google sign-in, provisions a verified User + OAuthAccount, issues session + refresh cookies, and reuses the account on repeat sign-in"
+        }
+      ],
+      "knownLimitations": "Live Google sign-in requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET configured in server/.env with GOOGLE_REDIRECT_URI registered in Google Cloud Console."
+    },
+    {
+      "id": "api-auth-google-callback-get",
+      "routeOrAction": "/auth/google/callback",
+      "method": "GET",
+      "sourcePath": "server/src/api/auth/google/callback.ts",
+      "symbol": "GET",
+      "classification": "implemented-and-tested",
+      "evidenceScope": "real-http-mongo",
+      "rationale": "Validates state cookie, exchanges authorization code + PKCE verifier, verifies RS256 Google ID token signature/issuer/audience/nonce via jose, finds/links/creates User + OAuthAccount, sets HttpOnly access/refresh cookies, and redirects to OAUTH_SUCCESS_REDIRECT.",
+      "tests": [
+        {
+          "file": "server/tests/pg-google-oauth.test.ts",
+          "testName": "completes PKCE + RS256 Google sign-in, provisions a verified User + OAuthAccount, issues session + refresh cookies, and reuses the account on repeat sign-in"
+        },
+        {
+          "file": "server/tests/pg-google-oauth.test.ts",
+          "testName": "links an existing email/password user when Google email is verified and rejects unverified emails, bad state/nonce, cancellation, and suspended accounts"
+        }
+      ],
+      "knownLimitations": "Automated tests exercise real RS256 JWKS + PKCE against a local loopback OIDC stub; live Google consent screen requires real OAuth credentials."
+    },
+    {
       "id": "api-auth-login-post",
       "routeOrAction": "/auth/login",
       "method": "POST",

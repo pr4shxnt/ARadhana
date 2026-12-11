@@ -63,6 +63,12 @@ Progress: [█████████░] 96% (26/27 plans; 30/31 requirements 
 - **Blocking Human Checkpoint (`06-02-02` / `VAL-02`):** Physical Android (Chrome) and iPhone (Safari) HTTPS field sessions have not been run yet. Execute the 5 scenarios in `docs/device-field-validation.md` and record measured results to close `VAL-02` and reach 31/31 (100%).
 - Existing pre-GSD setup/EFC edits remain intentionally preserved uncommitted per project convention.
 
+## Quick Tasks Completed
+
+| Date | Slug | Description | Status |
+|------|------|-------------|--------|
+| 2026-12-11 | `20261211-google-oauth` | End-to-end "Continue with Google" & "Sign up with Google" OAuth 2.0 + PKCE + RS256 OIDC + `OAuthAccount` PostgreSQL migration | Complete |
+
 ## Session Continuity
 
 Last session: 2026-12-11

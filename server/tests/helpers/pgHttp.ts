@@ -3,11 +3,12 @@ import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { CookieJar } from './http.js';
 export { CookieJar };
-export async function startPgHttp(url: string) {
+export async function startPgHttp(url: string, extraEnv: Record<string, string> = {}) {
   const child = fork(fileURLToPath(new URL('./pg-runtime.mjs', import.meta.url)), [], {
     cwd: fileURLToPath(new URL('../../dist', import.meta.url)),
     env: { PATH: process.env.PATH, NODE_ENV: 'test', DATABASE_URL: url,
-      JWT_SECRET: 'pg-test-only-secret-with-no-production-use', CROSS_SITE_COOKIES: 'false' },
+      JWT_SECRET: 'pg-test-only-secret-with-no-production-use', CROSS_SITE_COOKIES: 'false',
+      ...extraEnv },
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   });
   let output = '';
@@ -27,9 +28,10 @@ export async function startPgHttp(url: string) {
   return {
     wsUrl: `ws://127.0.0.1:${port}/ws/pathfinder`,
     emails,
-    async request(path: string, options: { method?: string; body?: unknown; jar?: CookieJar; cookie?: string; headers?: Record<string, string> } = {}) {
+    async request(path: string, options: { method?: string; body?: unknown; jar?: CookieJar; cookie?: string; headers?: Record<string, string>; redirect?: RequestRedirect } = {}) {
       const response = await fetch(`http://127.0.0.1:${port}/v1/api${path}`, {
         method: options.method ?? 'GET',
+        redirect: options.redirect ?? 'follow',
         headers: {
           'Content-Type': 'application/json',
           Cookie: options.cookie ?? options.jar?.header() ?? '',
@@ -40,7 +42,7 @@ export async function startPgHttp(url: string) {
       options.jar?.absorb(response.headers);
       const raw = await response.text();
       let body; try { body = JSON.parse(raw); } catch { body = raw; }
-      return { status: response.status, body, cookies: response.headers.getSetCookie() };
+      return { status: response.status, body, cookies: response.headers.getSetCookie(), location: response.headers.get('location') };
     },
     async close() {
       if (child.exitCode !== null) return;

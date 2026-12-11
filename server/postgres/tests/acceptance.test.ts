@@ -160,7 +160,7 @@ describe('whole-foundation acceptance tracer', () => {
       t0 = Date.now();
       const catalogReport = await assertValidCatalog(db);
       expect(catalogReport.constraints.filter((c) => !c.validated)).toHaveLength(0);
-      expect(catalogReport.tables.length).toBe(22);
+      expect(catalogReport.tables.length).toBe(23);
       await efc(fixture.url, ['generate', '--verify']);
       await efc(fixture.url, ['sync', '--dry-run', '--exit-code']);
       timings.catalogAndDriftMs = Date.now() - t0;
