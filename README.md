@@ -212,3 +212,7 @@ This project's entire backend runs on **[express-file-cluster (EFC)](https://www
 ## License
 
 Hackathon submission for OrchiXHack 2026 — no open-source license granted at this time. All rights reserved by Team Valhalla.
+
+### Verified baseline and migration plan
+
+See [the verified baseline](docs/verified-baseline.md) for reproducible checks, current placeholder features, and pending physical-device validation. Phase 1 is complete; the [PostgreSQL foundation plans](.planning/phases/02-postgresql-relational-foundation/02-PLAN-REVIEW.md) are reviewed but not implemented. The application still uses MongoDB. Use the installed EFC 0.12.1 `dist/docs/` as the framework API authority; `server/docs/` is historical.
