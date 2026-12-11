@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Compass and AR stability
 status: executing
-stopped_at: Completed 05-01; executing 05-02 ref-driven HUD and A-Frame components
-last_updated: "2026-12-11T12:52:00.000Z"
+stopped_at: Completed 05-02; executing 05-03 media preloader, GPU/video disposal, and unoccluded exit controls
+last_updated: "2026-12-11T12:58:00.000Z"
 last_activity: 2026-12-11
-last_activity_desc: Plan 05-01 complete; compass tilt/rotation math and tau=180ms benchmarks verified
-state_head: 1035ba9
+last_activity_desc: Plan 05-02 complete; AR-01, AR-02, AR-03 verified (30/30 Playwright, 0 sensor-frequency React renders)
+state_head: 3a9ff92
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 27
-  completed_plans: 21
+  completed_plans: 22
   percent: 67
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-10)
 ## Current Position
 
 Phase: 05 (Compass and AR stability) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 Status: Executing
-Last activity: 2026-12-11 — Plan 05-01 complete (compass benchmarks verified)
+Last activity: 2026-12-11 — Plan 05-02 complete (AR-01..03 verified)
 
 Progress: [███████░░░] 67% (milestone phases)
 

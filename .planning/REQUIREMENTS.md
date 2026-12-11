@@ -44,9 +44,9 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 
 ### Compass and AR presentation
 
-- [ ] **AR-01**: The compass prefers one absolute orientation source with a documented fallback and correct tilt/screen-rotation handling; relative fallback is labeled and does not alternate with absolute readings.
-- [ ] **AR-02**: Time-aware heading/orientation smoothing handles 359-to-0 wrap and sensor-rate changes; stationary jitter and response delay are compared against the recorded baseline before selecting tuning.
-- [ ] **AR-03**: Per-frame AR/HUD changes use refs or A-Frame components with bounded React state refreshes; frame interpolation and cleanup prevent GPS camera teleports and accumulated animation loops.
+- [x] **AR-01**: The compass prefers one absolute orientation source with a documented fallback and correct tilt/screen-rotation handling; relative fallback is labeled and does not alternate with absolute readings.
+- [x] **AR-02**: Time-aware heading/orientation smoothing handles 359-to-0 wrap and sensor-rate changes; stationary jitter and response delay are compared against the recorded baseline before selecting tuning.
+- [x] **AR-03**: Per-frame AR/HUD changes use refs or A-Frame components with bounded React state refreshes; frame interpolation and cleanup prevent GPS camera teleports and accumulated animation loops.
 - [ ] **AR-04**: Waypoint media preparation, decoding and resource disposal are measured and improved so transitions avoid unnecessary reloads and repeated navigation does not retain prior textures/models/listeners.
 - [ ] **AR-05**: A representative landmark image/marker or supported visual-anchor prototype is evaluated for placement stability and device capability; unsupported/unreliable tracking falls back to a useful presentation and limitations are recorded.
 
@@ -106,9 +106,9 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 | GPS-04 | Phase 4 | Complete |
 | GPS-05 | Phase 4 | Complete |
 | GPS-06 | Phase 4 | Complete |
-| AR-01 | Phase 5 | Pending |
-| AR-02 | Phase 5 | Pending |
-| AR-03 | Phase 5 | Pending |
+| AR-01 | Phase 5 | Complete |
+| AR-02 | Phase 5 | Complete |
+| AR-03 | Phase 5 | Complete |
 | AR-04 | Phase 5 | Pending |
 | AR-05 | Phase 5 | Pending |
 | VAL-01 | Phase 6 | Pending |
