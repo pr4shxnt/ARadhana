@@ -9,7 +9,7 @@ Built for **OrchiXHack 2026** by **Team Valhalla**
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
-[![Express File Cluster](https://img.shields.io/badge/express--file--cluster-v0.3-000000)](https://www.npmjs.com/package/express-file-cluster)
+[![Express File Cluster](https://img.shields.io/badge/express--file--cluster-v0.12.1-000000)](https://www.npmjs.com/package/express-file-cluster)
 [![MongoDB](https://img.shields.io/badge/MongoDB-mongoose-47A248?logo=mongodb&logoColor=white)](https://mongoosejs.com/)
 [![BullMQ](https://img.shields.io/badge/queue-BullMQ%20%2B%20Redis-DC382D?logo=redis&logoColor=white)](https://docs.bullmq.io/)
 [![WebSocket](https://img.shields.io/badge/realtime-WebSocket-4353FF)](https://github.com/websockets/ws)
@@ -76,7 +76,7 @@ Key domains:
 
 ### Prerequisites
 
-- Node.js ≥ 18
+- Node.js 22.23.2 (`nvm use`; see `.nvmrc`)
 - MongoDB (local or Atlas)
 - Redis (for the BullMQ email task queue)
 - An SMTP account for transactional email (Gmail app password works fine for dev)
@@ -126,6 +126,52 @@ npm run dev
 ```
 
 The client expects the server's REST API at `VITE_API_URL` (e.g. `http://localhost:3000/v1/api`) and the WebSocket pathfinder at `VITE_WS_URL`.
+
+### Local development environment
+
+Install the locked dependencies with `npm ci` in both `server/` and `client/`.
+Copy `client/.env.example` to `client/.env` for local API and WebSocket URLs.
+Set the server's `APP_URL` to `http://localhost:5173` and `CORS_ORIGINS` to
+`http://localhost:5173,http://127.0.0.1:5173`. Keep generated secrets in the ignored
+`server/.env` file.
+
+This checkout uses `mongodb://127.0.0.1:27017/aradhana` and Redis on port 6379.
+MongoDB data and logs are stored in the ignored `.local/` directory. To restart
+MongoDB from the repository root when port 27017 is free:
+
+```bash
+mkdir -p .local/mongodb
+mongod --dbpath "$PWD/.local/mongodb" --bind_ip 127.0.0.1 --port 27017 \
+  --logpath "$PWD/.local/mongodb.log" --pidfilepath "$PWD/.local/mongodb.pid" --fork
+```
+
+Redis must be running before starting the backend (`redis-cli ping` should return
+`PONG`). Run `npm run dev` in `server/` and `client/` in separate terminals, then
+open `http://localhost:5173`. Verify the API at
+`http://localhost:3000/v1/api/health`.
+
+The local SMTP settings target `127.0.0.1:1025`; no SMTP server is bundled or
+started. Configure a local mail catcher or replace `SMTP_*` with working account
+settings before testing verification and password-reset emails.
+
+Setup verification (December 10, 2026): client and server builds pass. EFC is
+updated to 0.12.1; runtime configuration is passed explicitly through
+`server/efc.config.ts`, and embedded-array/enum schemas use the documented syntax.
+Sample data has not been seeded. Client lint still reports 9 existing errors and
+2 warnings.
+
+### EFC documentation
+
+Use the installed version's documentation in
+`server/node_modules/express-file-cluster/dist/docs/`. The checked-in
+`server/docs/` directory is an older v0.2.11 snapshot.
+
+The updated framework supports PostgreSQL via `pg` + `drizzle-orm`, including
+`defineTable` relations, foreign keys, transactions, and migration tooling.
+`defineModel` remains portable between MongoDB and PostgreSQL; `defineCollection`
+is MongoDB-specific. This project still uses MongoDB and `defineModel`.
+Built-in file-based WebSockets are also available, though the app currently
+retains its custom ticket-authenticated WebSocket server.
 
 ## Contributing
 
