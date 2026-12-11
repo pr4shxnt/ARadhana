@@ -38,7 +38,7 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 - [ ] **GPS-01**: One application-owned geolocation watch feeds accepted position state used by navigation, AR translation and server telemetry; starting/stopping/restarting sessions does not duplicate watches.
 - [ ] **GPS-02**: Location processing validates finite coordinates, accuracy and sample time, rejects stale/impossible jumps and applies bounded filtering in meter coordinates without presenting best-sample accuracy as improved certainty.
 - [ ] **GPS-03**: Distance and bearing update locally from accepted fixes and a versioned route snapshot while the server remains authoritative for rewards; delayed network responses cannot stall or regress displayed guidance.
-- [ ] **GPS-04**: Server location handling validates timestamp, accuracy, bounds and sequence, enforces a documented fix-age policy at confirmation and coalesces/serializes work so obsolete responses cannot overwrite newer session state.
+- [x] **GPS-04**: Server location handling validates timestamp, accuracy, bounds and sequence, enforces a documented fix-age policy at confirmation and coalesces/serializes work so obsolete responses cannot overwrite newer session state.
 - [ ] **GPS-05**: Arrival prompts use configurable quality gating, dwell and separate entry/exit thresholds shared consistently with confirmation rules; noisy boundary traces do not repeatedly open/close prompts or inflate reward radius.
 - [ ] **GPS-06**: Permission denial, sensor errors, stale fixes, socket loss and reconnect have visible recovery states; teardown clears sensors/listeners/timers and reconnect does not replay stale confirmation actions.
 
@@ -103,7 +103,7 @@ Scope approved by the user through the six-phase proposal and recommended GSD in
 | GPS-01 | Phase 4 | Pending |
 | GPS-02 | Phase 4 | Pending |
 | GPS-03 | Phase 4 | Pending |
-| GPS-04 | Phase 4 | Pending |
+| GPS-04 | Phase 4 | Complete |
 | GPS-05 | Phase 4 | Pending |
 | GPS-06 | Phase 4 | Pending |
 | AR-01 | Phase 5 | Pending |
