@@ -2,8 +2,8 @@ import type { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
 import { issueAccessCookie, setRefreshCookie } from '../../lib/authCookies.js';
-import { User } from '../../model/User.js';
-import { Admin } from '../../model/Admin.js';
+import { User } from '../../model/Identity.js';
+import { Admin } from '../../model/Identity.js';
 import type { RouteMeta } from 'express-file-cluster';
 
 export const meta: RouteMeta = {
@@ -18,34 +18,38 @@ const REFRESH_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
 
 async function issueRefreshToken(
   res: Response,
-  model: { update: (id: string, data: Record<string, unknown>) => Promise<unknown> },
+  role: 'user' | 'admin',
   id: string,
 ): Promise<void> {
   const refreshToken = crypto.randomBytes(40).toString('hex');
-  await model.update(id, { refreshToken, refreshTokenExpiry: new Date(Date.now() + REFRESH_TOKEN_TTL_MS) });
+  const data = { refreshToken, refreshTokenExpiry: new Date(Date.now() + REFRESH_TOKEN_TTL_MS) };
+  if (role === 'admin') await Admin.update({ where: { id }, data });
+  else await User.update({ where: { id }, data });
   setRefreshCookie(res, refreshToken, REFRESH_TOKEN_TTL_MS);
 }
 
 export const POST = async (req: Request, res: Response) => {
-  const { email, password } = req.body;
-  if (!email || !password) return res.status(400).json({ error: 'email and password are required' });
+  const { email, password, role } = req.body ?? {};
+  if (typeof email !== 'string' || !email || typeof password !== 'string' || !password) return res.status(400).json({ error: 'email and password are required' });
+  if (role !== undefined && role !== 'admin' && role !== 'user') return res.status(400).json({ error: 'Invalid account role' });
 
-  const admin = await Admin.findOne({ email });
+  const admin = role === 'user' ? null : await Admin.findFirst({ where: { email } });
   if (admin) {
     const match = await bcrypt.compare(password, admin.password);
-    if (!match) return res.status(401).json({ error: 'Invalid credentials' });
-    if (!admin.isActive) return res.status(403).json({ error: 'Account suspended' });
-    await issueAccessCookie(res, { id: admin.id, role: admin.role, email: admin.email });
-    await issueRefreshToken(res, Admin, admin.id);
-    return res.json({ message: 'Logged in as admin' });
+    if (match) {
+      if (!admin.isActive) return res.status(403).json({ error: 'Account suspended' });
+      await issueRefreshToken(res, 'admin', admin.id);
+      await issueAccessCookie(res, { id: admin.id, role: 'admin', email: admin.email });
+      return res.json({ message: 'Logged in as admin' });
+    }
   }
 
-  const user = await User.findOne({ email });
+  const user = role === 'admin' ? null : await User.findFirst({ where: { email } });
   if (!user) return res.status(401).json({ error: 'Invalid credentials' });
   const match = await bcrypt.compare(password, user.password);
   if (!match) return res.status(401).json({ error: 'Invalid credentials' });
   if (!user.isActive) return res.status(403).json({ error: 'Account suspended' });
-  await issueAccessCookie(res, { id: user.id, role: user.role, email: user.email });
-  await issueRefreshToken(res, User, user.id);
+  await issueRefreshToken(res, 'user', user.id);
+  await issueAccessCookie(res, { id: user.id, role: 'user', email: user.email });
   res.json({ message: 'Logged in' });
 };

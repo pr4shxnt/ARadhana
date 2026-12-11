@@ -1,6 +1,7 @@
 import { requireAuth } from 'express-file-cluster/auth';
 import type { Request, Response } from 'express';
 import type { RouteMeta } from 'express-file-cluster';
+import { assertAuthUuid, authIdentity } from '../../lib/ids.js';
 
 export const meta: RouteMeta = {
   GET: {
@@ -9,8 +10,8 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('user', 'admin')];
+export const middlewares = [requireAuth('user', 'admin'), assertAuthUuid];
 
 export const GET = async (req: Request, res: Response) => {
-  res.json({ user: (req as any).user });
+  res.json({ user: authIdentity(req) });
 };

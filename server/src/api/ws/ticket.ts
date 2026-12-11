@@ -2,6 +2,7 @@ import { requireAuth } from 'express-file-cluster/auth';
 import type { Request, Response } from 'express';
 import { SignJWT } from 'jose';
 import type { RouteMeta } from 'express-file-cluster';
+import { assertAuthUuid, authIdentity } from '../../lib/ids.js';
 
 export const meta: RouteMeta = {
   GET: {
@@ -10,12 +11,12 @@ export const meta: RouteMeta = {
   },
 };
 
-export const middlewares = [requireAuth('user', 'admin')];
+export const middlewares = [requireAuth('user', 'admin'), assertAuthUuid];
 
 const TICKET_TTL_SECONDS = 60;
 
 export const GET = async (req: Request, res: Response) => {
-  const { id, role, email } = (req as any).user;
+  const { id, role, email } = authIdentity(req);
   const secret = new TextEncoder().encode(process.env.JWT_SECRET);
 
   const ticket = await new SignJWT({ id, role, email, purpose: 'ws-ticket' })

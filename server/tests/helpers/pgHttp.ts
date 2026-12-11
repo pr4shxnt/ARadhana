@@ -20,7 +20,12 @@ export async function startPgHttp(url: string) {
     const result = await Promise.race([ready, once(child, 'exit').then(() => { throw new Error(`PG runtime exited: ${output}`); })]);
     port = (result[0] as { port: number }).port;
   } finally { clearTimeout(timeout); }
+  const emails: { name: string; payload: { to: string; subject: string; body: string } }[] = [];
+  child.on('message', message => {
+    if (message && typeof message === 'object' && 'email' in message) emails.push(message.email as typeof emails[number]);
+  });
   return {
+    emails,
     async request(path: string, options: { method?: string; body?: unknown; jar?: CookieJar; cookie?: string } = {}) {
       const response = await fetch(`http://127.0.0.1:${port}/v1/api${path}`, {
         method: options.method ?? 'GET', headers: { 'Content-Type': 'application/json', Cookie: options.cookie ?? options.jar?.header() ?? '' },

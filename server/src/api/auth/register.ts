@@ -1,8 +1,9 @@
 import type { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
+import { accountDto } from '../../lib/dto.js';
 import crypto from 'node:crypto';
 import { enqueue } from 'express-file-cluster/tasks';
-import { User } from '../../model/User.js';
+import { User } from '../../model/Identity.js';
 import type { RouteMeta } from 'express-file-cluster';
 
 export const meta: RouteMeta = {
@@ -15,14 +16,14 @@ export const meta: RouteMeta = {
 
 export const POST = async (req: Request, res: Response) => {
   const { name, email, password } = req.body;
-  if (!name || !email || !password) {
+  if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
     return res.status(400).json({ error: 'name, email and password are required' });
   }
-  const existing = await User.findOne({ email });
+  const existing = await User.findFirst({ where: { email } });
   if (existing) return res.status(409).json({ error: 'Email already in use' });
   const hashed = await bcrypt.hash(password, 10);
   const verifyToken = crypto.randomBytes(32).toString('hex');
-  const user = await User.create({ name, email, password: hashed, verifyToken });
+  const user = await User.create({ data: { name, email, password: hashed, verifyToken } });
 
   var appUrl = process.env.APP_URL || 'http://localhost:3000';
   await enqueue('SendEmail', {
@@ -31,6 +32,6 @@ export const POST = async (req: Request, res: Response) => {
     body: 'Welcome, ' + name + '! Verify your email: ' + appUrl + '/auth/verify-email?token=' + verifyToken,
   });
 
-  const { password: _, verifyToken: __, ...safe } = user;
+  const safe = accountDto(user);
   res.status(201).json({ message: 'Account created successfully', user: safe });
 };

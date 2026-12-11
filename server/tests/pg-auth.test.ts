@@ -24,6 +24,16 @@ async function login(asAdmin = false) {
   return jar;
 }
 describe('pg auth', () => {
+  it('registers with a safe DTO and rejects object-shaped credentials', async () => {
+    const registered = await http.request('/auth/register', { method: 'POST', body: { name: 'New Visitor', email: 'registered@example.test', password } });
+    expect(registered.status).toBe(201);
+    expect(registered.body.user).toMatchObject({ name: 'New Visitor', role: 'user', isVerified: false });
+    expect(http.emails.at(-1)).toMatchObject({ name: 'SendEmail', payload: { to: 'registered@example.test' } });
+    for (const key of ['password', 'verifyToken', 'resetToken', 'refreshToken']) expect(registered.body.user).not.toHaveProperty(key);
+    expect((await http.request('/auth/register', { method: 'POST', body: { name: 'Duplicate', email: 'registered@example.test', password } })).status).toBe(409);
+    for (const body of [{ email: { not: '' }, password }, { email: user.email, password: {} }]) expect((await http.request('/auth/login', { method: 'POST', body })).status).toBe(400);
+    expect((await http.request('/auth/refresh', { method: 'POST', body: { refreshToken: { not: '' } } })).status).toBe(401);
+  });
   it('isolates separate user/admin accounts with the same email and never leaks credential fields', async () => {
     for (const asAdmin of [false, true]) {
       const jar = await login(asAdmin);
@@ -62,5 +72,11 @@ describe('pg auth', () => {
     expect(logout.status).toBe(200);
     expect(logout.cookies).toHaveLength(2);
     expect(jar.header()).toBe('');
+  });
+  it('allows one winner when the same refresh token is submitted concurrently', async () => {
+    const jar = await login();
+    const token = jar.value('efc_refresh_token');
+    const responses = await Promise.all([1, 2].map(() => http.request('/auth/refresh', { method: 'POST', body: { refreshToken: token } })));
+    expect(responses.map(response => response.status).sort()).toEqual([200, 401]);
   });
 });
