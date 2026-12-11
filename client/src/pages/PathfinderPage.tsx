@@ -152,7 +152,7 @@ const QuizButton = ({ placeId, onOpen }: { placeId: string; onOpen: () => void }
 const PathfinderPage = () => {
   const navigate = useNavigate();
   const { data: placesData } = useGetVisitingPlacesQuery();
-  const { data: summaryData } = useGetProgressSummaryQuery(undefined, { refetchOnMountOrArgChange: true });
+  const { data: summaryData, refetch: refetchSummary } = useGetProgressSummaryQuery(undefined, { refetchOnMountOrArgChange: true });
   const [startProgress] = useStartUserProgressMutation();
   const [resetProgress] = useResetUserProgressMutation();
   const [getTicket] = useGetWsTicketMutation();
@@ -851,6 +851,7 @@ const PathfinderPage = () => {
     setIsDemoMode(false);
     setDemoIdx(0);
     setPhase('gate');
+    void refetchSummary();
     navigate('/explore', { replace: true });
   };
 

@@ -20,7 +20,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['playwright.config.ts', 'tests/tracking/**/*.ts'],
+    files: ['playwright.config.ts', 'playwright.integrated.config.ts', 'tests/tracking/**/*.ts'],
     languageOptions: {
       globals: globals.node,
     },
