@@ -74,7 +74,7 @@ Plans:
 **Plans:** 0/6 executed; ready for authorized sequential execution after Phase 2 closure.
 
 Plans:
-- [ ] 03-01-PLAN.md — PostgreSQL runtime cutover, defineTable models, opaque IDs and auth/user flows
+- [x] 03-01-PLAN.md — PostgreSQL runtime cutover, defineTable models, opaque IDs and auth/user flows
 - [ ] 03-02-PLAN.md — Places, waypoints, progress and WebSocket migration with DTO adapters
 - [ ] 03-03-PLAN.md — Atomic checkpoint visits, permanent visits and once-ever awards across resets
 - [ ] 03-04-PLAN.md — Atomic quiz submissions, conditional idempotent redemptions and rollback proof
@@ -146,7 +146,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Verified baseline | 4/4 | Complete    | 2026-12-10 |
 | 2. PostgreSQL relational foundation | 6/6 | Complete    | 2026-12-11 |
-| 3. Application migration and consistent rewards | 0/6 | Planned | — |
+| 3. Application migration and consistent rewards | 1/6 | In Progress | — |
 | 4. Shared GPS pipeline and stable arrival | 0/4 | Planned | — |
 | 5. Compass and AR stability | 0/4 | Planned | — |
 | 6. Integrated tour and device validation | 0/3 | Planned | — |

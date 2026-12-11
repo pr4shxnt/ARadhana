@@ -21,17 +21,17 @@
     {
       "number": "4",
       "name": "Shared GPS pipeline and stable arrival",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "5",
       "name": "Compass and AR stability",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "6",
       "name": "Integrated tour and device validation",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "next": {
@@ -39,5 +39,5 @@
     "label": "Advance to the next step",
     "reason": "Phase 3 of 6 · 33% · executing"
   },
-  "updated_at": "2026-12-11T09:24:40.496Z"
+  "updated_at": "2026-12-11T09:41:44.397Z"
 }
