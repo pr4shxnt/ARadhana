@@ -32,6 +32,9 @@ async function setup(context: BrowserContext) {
 }
 
 test('shared onboarding prefills an incomplete profile instead of showing the dashboard', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   const { state, api } = await setup(context);
   await page.goto('/explore');
   await expect(page).toHaveURL(/\/onboarding$/);
@@ -39,6 +42,7 @@ test('shared onboarding prefills an incomplete profile instead of showing the da
   await expect(page.getByLabel('Full name')).toHaveValue(state.profile.name);
   await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('readonly', '');
   expect(api.unexpected).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 test('shared onboarding saves normal signup values, prefills them after login and persists across reload', async ({ page, context }) => {
