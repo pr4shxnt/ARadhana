@@ -16,6 +16,79 @@ beforeAll(async () => {
   admin = await insert(fixture.db, 'admins', { name: 'Curator', email: 'shared@example.test', password: await bcrypt.hash('admin-password', 4), role: 'admin', isActive: true, permissions: '{}' });
   http = await startPgHttp(fixture.url);
 });
+
+describe('pg users', () => {
+  it('pages admin users safely, enforces roles and rejects malformed or unknown legacy IDs', async () => {
+    const jar = await login(true);
+    const listed = await http.request('/admin/users?page=1&limit=1', { jar });
+    expect(listed.status).toBe(200);
+    expect(listed.body.users).toHaveLength(1);
+    expect(listed.body.total).toBeGreaterThanOrEqual(1);
+    for (const secret of ['password', 'verifyToken', 'refreshToken']) expect(listed.body.users[0]).not.toHaveProperty(secret);
+    expect((await http.request('/admin/users?limit=-10', { jar })).status).toBe(400);
+    expect((await http.request('/admin/users/bad-id', { jar })).status).toBe(400);
+    expect((await http.request('/admin/users/66a000000000000000000001', { jar })).status).toBe(404);
+    expect((await http.request('/admin/users', { jar: await login() })).status).toBe(403);
+  });
+  it('updates profile/avatar, searches bounded public cards and keeps profile/CSV credentials private', async () => {
+    const jar = await login();
+    expect((await http.request('/user/profile', { method: 'PUT', jar, body: { name: 'Updated Visitor', avatar: null } })).status).toBe(200);
+    expect((await http.request('/user/avatar', { method: 'POST', jar, body: { url: 'https://example.test/avatar.png' } })).status).toBe(200);
+    const profile = await http.request('/user/profile', { jar });
+    expect(profile.body.user).toMatchObject({ name: 'Updated Visitor', avatar: 'https://example.test/avatar.png', isActive: true, isVerified: false });
+    const found = await http.request('/users/search?q=Updated', { jar });
+    expect(found.status).toBe(200);
+    expect(found.body.users).toHaveLength(1);
+    expect(found.body.users[0]).not.toHaveProperty('email');
+    const publicProfile = await http.request(`/users/${user.id}`, { jar });
+    expect(publicProfile.status).toBe(200);
+    expect(publicProfile.body.user).not.toHaveProperty('email');
+    expect(publicProfile.body.trips).toEqual([]);
+    const exported = await http.request('/admin/users/export', { jar: await login(true) });
+    expect(exported.status).toBe(200);
+    expect(exported.body).toContain('Updated Visitor');
+    expect(exported.body).not.toContain('refreshToken');
+    expect((await http.request('/user/avatar', { method: 'DELETE', jar })).status).toBe(200);
+  });
+  it('creates, controls and deletes users, mapping retained-history deletion to 409', async () => {
+    const jar = await login(true);
+    const created = await http.request('/admin/users', { method: 'POST', jar, body: { name: 'Managed', email: 'managed@example.test', password } });
+    expect(created.status).toBe(201);
+    const id = created.body.user.id;
+    for (const suffix of ['suspend', 'activate', 'verify']) expect((await http.request(`/admin/users/${id}/${suffix}`, { method: 'POST', jar, body: {} })).status).toBe(200);
+    expect((await http.request(`/admin/users/${id}`, { jar })).body.user).toMatchObject({ isVerified: true, isActive: true });
+    await insert(fixture.db, 'wallets', { user: id, total: 0 });
+    expect((await http.request(`/admin/users/${id}`, { method: 'DELETE', jar })).status).toBe(409);
+    expect((await http.request(`/admin/users/${id}`, { method: 'PUT', jar, body: { email: user.email } })).status).toBe(409);
+    expect((await http.request(`/admin/users/${id}`, { method: 'PUT', jar, body: { role: 'admin' } })).status).toBe(400);
+    const clean = await http.request('/admin/users', { method: 'POST', jar, body: { name: 'Clean', email: 'clean@example.test', password } });
+    expect((await http.request(`/admin/users/${clean.body.user.id}`, { method: 'DELETE', jar })).status).toBe(200);
+  });
+  it('validates password changes and consumes reset and verification tokens once', async () => {
+    const jar = await login();
+    expect((await http.request('/auth/change-password', { method: 'POST', jar, body: { oldPassword: 'wrong', newPassword: 'changed-password' } })).status).toBe(401);
+    expect((await http.request('/auth/change-password', { method: 'POST', jar, body: { oldPassword: password, newPassword: 'changed-password' } })).status).toBe(200);
+    expect((await http.request('/auth/forgot-password', { method: 'POST', body: { email: user.email } })).status).toBe(200);
+    const token = (await fixture.db.query('SELECT "resetToken" FROM users WHERE id=$1', [user.id])).rows[0].resetToken;
+    const reset = { token, password };
+    expect((await http.request('/auth/reset-password', { method: 'POST', body: reset })).status).toBe(200);
+    expect((await http.request('/auth/reset-password', { method: 'POST', body: reset })).status).toBe(400);
+    expect((await http.request('/auth/reset-password', { method: 'POST', body: { token: { not: '' }, password } })).status).toBe(400);
+    expect((await http.request('/auth/verify-email', { method: 'POST', body: { email: user.email } })).status).toBe(200);
+    const verify = (await fixture.db.query('SELECT "verifyToken" FROM users WHERE id=$1', [user.id])).rows[0].verifyToken;
+    expect((await http.request(`/auth/verify-email?token=${verify}`)).status).toBe(200);
+    expect((await http.request(`/auth/verify-email?token=${verify}`)).status).toBe(400);
+  });
+  it('requires the real password before deleting an account and refuses historical accounts', async () => {
+    const jar = await login();
+    const exported = await http.request('/user/account', { jar });
+    expect(exported.status).toBe(200);
+    expect(exported.body.data.user).not.toHaveProperty('password');
+    expect((await http.request('/user/account', { method: 'DELETE', jar, body: { password: 'wrong' } })).status).toBe(401);
+    await insert(fixture.db, 'wallets', { user: user.id, total: 0 });
+    expect((await http.request('/user/account', { method: 'DELETE', jar, body: { password } })).status).toBe(409);
+  });
+});
 afterAll(async () => { try { await http?.close(); } finally { await fixture?.close(); } });
 async function login(asAdmin = false) {
   const jar = new CookieJar();
